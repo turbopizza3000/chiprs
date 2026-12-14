@@ -17,3 +17,12 @@ pub struct Chip8 {
     pub sound_timer: u8,
     pub keys: [bool; NUM_KEYS],
 }
+
+struct Opcode {
+    op: u8,
+    x: u8,
+    y: u8,
+    n: u8,
+    nn: u8,
+    nnn: u16,
+}
