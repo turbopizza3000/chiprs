@@ -52,4 +52,12 @@ impl Chip8 {
         self.sp -= 1;
         self.stack[self.sp]
     }
+
+    fn fetch(&mut self) -> u16 {
+        let high = (self.ram[self.pc] as u16) << 8;
+        let low = self.ram[self.pc + 1] as u16;
+        self.pc += 2;
+
+        high | low
+    }
 }
