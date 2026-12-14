@@ -60,4 +60,15 @@ impl Chip8 {
 
         high | low
     }
+
+    fn decode(raw: u16) -> Opcode {
+        Opcode {
+            op: ((raw & 0xF000) >> 12) as u8,
+            x: ((raw & 0x0F00) >> 8) as u8,
+            y: ((raw & 0x00F0) >> 4) as u8,
+            n: (raw & 0x000F) as u8,
+            nn: (raw & 0x00FF) as u8,
+            nnn: raw & 0x0FFF,
+        }
+    }
 }
