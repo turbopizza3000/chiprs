@@ -103,6 +103,32 @@ impl Chip8 {
                     self.pc += 2;
                 }
             }
+            0x6 => self.v[opcode.x as usize] = opcode.nn,
+            0x7 => self.v[opcode.x as usize] += opcode.nn,
+            0x8 => match opcode.n {
+                0x0 => self.v[opcode.x as usize] = self.v[opcode.y as usize],
+                0x1 => self.v[opcode.x as usize] |= self.v[opcode.y as usize],
+                0x2 => self.v[opcode.x as usize] &= self.v[opcode.y as usize],
+                0x3 => self.v[opcode.x as usize] ^= self.v[opcode.y as usize],
+                0x4 => {
+                    let (sum, carry) =
+                        self.v[opcode.x as usize].overflowing_add(self.v[opcode.y as usize]);
+
+                    self.v[opcode.x as usize] = sum;
+                    self.v[0xF] = carry as u8;
+                }
+                0x5 => {
+                    let (diff, borrow) =
+                        self.v[opcode.x as usize].overflowing_sub(self.v[opcode.y as usize]);
+                    self.v[opcode.x as usize] = diff;
+                    self.v[0xF] = !borrow as u8;
+                }
+                _ => panic!(
+                    "unknown opcode {:#06x} at pc={:#05x}",
+                    opcode.n,
+                    self.pc - 2
+                ),
+            },
             _ => panic!(
                 "unknown opcode {:#06x} at pc={:#05x}",
                 opcode.op,
