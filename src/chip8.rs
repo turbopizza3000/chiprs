@@ -123,6 +123,22 @@ impl Chip8 {
                     self.v[opcode.x as usize] = diff;
                     self.v[0xF] = !borrow as u8;
                 }
+                0x6 => {
+                    let lsb: u8 = self.v[opcode.x as usize] & 0x1;
+                    self.v[opcode.x as usize] >>= 1;
+                    self.v[0xF] = lsb;
+                }
+                0x7 => {
+                    let (diff, borrow) =
+                        self.v[opcode.y as usize].overflowing_sub(self.v[opcode.x as usize]);
+                    self.v[opcode.x as usize] = diff;
+                    self.v[0xF] = !borrow as u8;
+                }
+                0xE => {
+                    let msb: u8 = (self.v[opcode.x as usize] >> 7) & 1;
+                    self.v[opcode.x as usize] <<= 1;
+                    self.v[0xF] = msb;
+                }
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
                     opcode.n,
