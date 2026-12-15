@@ -71,4 +71,23 @@ impl Chip8 {
             nnn: raw & 0x0FFF,
         }
     }
+
+    fn execute(&mut self, opcode: Opcode) {
+        match opcode.op {
+            0x0 => match opcode.n {
+                0x0 => self.screen = [false; SCREEN_WIDTH * SCREEN_HEIGHT],
+                0xE => self.pc = self.pop() as usize,
+                _ => panic!(
+                    "unknown opcode {:#06x} at pc={:#05x}",
+                    opcode.n,
+                    self.pc - 2
+                ),
+            },
+            _ => panic!(
+                "unknown opcode {:#06x} at pc={:#05x}",
+                opcode.op,
+                self.pc - 2
+            ),
+        }
+    }
 }
