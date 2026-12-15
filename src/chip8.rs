@@ -145,6 +145,13 @@ impl Chip8 {
                     self.pc - 2
                 ),
             },
+            0x9 => {
+                if self.v[opcode.x as usize] != self.v[opcode.y as usize] {
+                    self.pc += 2;
+                }
+            }
+            0xA => self.i = opcode.nnn,
+            0xB => self.pc = (self.v[0x0] as u16 + opcode.nnn) as usize,
             _ => panic!(
                 "unknown opcode {:#06x} at pc={:#05x}",
                 opcode.op,
