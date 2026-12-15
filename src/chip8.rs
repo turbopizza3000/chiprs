@@ -104,7 +104,7 @@ impl Chip8 {
                 }
             }
             0x6 => self.v[opcode.x as usize] = opcode.nn,
-            0x7 => self.v[opcode.x as usize] += opcode.nn,
+            0x7 => self.v[opcode.x as usize] = self.v[opcode.x as usize].wrapping_add(opcode.nn),
             0x8 => match opcode.n {
                 0x0 => self.v[opcode.x as usize] = self.v[opcode.y as usize],
                 0x1 => self.v[opcode.x as usize] |= self.v[opcode.y as usize],
