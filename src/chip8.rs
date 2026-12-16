@@ -1,5 +1,3 @@
-use rand::random;
-
 const RAM_SIZE: usize = 4096;
 pub const SCREEN_HEIGHT: usize = 32;
 pub const SCREEN_WIDTH: usize = 64;
