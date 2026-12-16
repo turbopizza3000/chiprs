@@ -119,7 +119,7 @@ impl Chip8 {
                 0xE => self.pc = self.pop() as usize,
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
-                    opcode.n,
+                    opcode.raw,
                     self.pc - 2
                 ),
             },
@@ -181,7 +181,7 @@ impl Chip8 {
                 }
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
-                    opcode.n,
+                    opcode.raw,
                     self.pc - 2
                 ),
             },
@@ -199,7 +199,7 @@ impl Chip8 {
             0xD => self.draw(opcode.x as usize, opcode.y as usize, opcode.n as usize),
             _ => panic!(
                 "unknown opcode {:#06x} at pc={:#05x}",
-                opcode.op,
+                opcode.raw,
                 self.pc - 2
             ),
         }
