@@ -1,3 +1,5 @@
+use rand::random;
+
 const RAM_SIZE: usize = 4096;
 pub const SCREEN_HEIGHT: usize = 32;
 pub const SCREEN_WIDTH: usize = 64;
@@ -152,6 +154,10 @@ impl Chip8 {
             }
             0xA => self.i = opcode.nnn,
             0xB => self.pc = (self.v[0x0] as u16 + opcode.nnn) as usize,
+            0xC => {
+                let random: u8 = rand::random();
+                self.v[opcode.x as usize] = random & opcode.nn;
+            }
             _ => panic!(
                 "unknown opcode {:#06x} at pc={:#05x}",
                 opcode.op,
