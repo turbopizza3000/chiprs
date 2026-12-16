@@ -20,6 +20,7 @@ pub struct Chip8 {
 }
 
 struct Opcode {
+    raw: u16,
     op: u8,
     x: u8,
     y: u8,
@@ -65,6 +66,7 @@ impl Chip8 {
 
     fn decode(raw: u16) -> Opcode {
         Opcode {
+            raw,
             op: ((raw & 0xF000) >> 12) as u8,
             x: ((raw & 0x0F00) >> 8) as u8,
             y: ((raw & 0x00F0) >> 4) as u8,
