@@ -18,6 +18,7 @@ pub struct Chip8 {
     delay_timer: u8,
     pub sound_timer: u8,
     pub keys: [bool; NUM_KEYS],
+    pub draw_flag: bool,
 }
 
 struct Opcode {
@@ -42,6 +43,7 @@ impl Chip8 {
             delay_timer: 0,
             sound_timer: 0,
             keys: [false; NUM_KEYS],
+            draw_flag: false,
         }
     }
 
@@ -74,10 +76,46 @@ impl Chip8 {
         }
     }
 
+    fn draw(&mut self, x: usize, y: usize, n: usize) {
+        let vx = self.v[x] as usize % SCREEN_WIDTH;
+        let vy = self.v[y] as usize % SCREEN_HEIGHT;
+
+        self.v[0xF] = 0;
+
+        for row in 0..n {
+            let py = vy + row;
+            if py >= SCREEN_HEIGHT {
+                break; //clip at the bottom edge
+            }
+
+            let sprite_byte = self.ram[self.i as usize + row];
+
+            for col in 0..8 {
+                let px = vx + col;
+                if px >= SCREEN_WIDTH {
+                    break; //clip at the right edge
+                }
+
+                if sprite_byte & (0x80 >> col) != 0 {
+                    let idx = py * SCREEN_WIDTH + px;
+                    if self.screen[idx] {
+                        self.v[0xF] = 1;
+                    }
+                    self.screen[idx] ^= true;
+                }
+            }
+        }
+
+        self.draw_flag = true;
+    }
+
     fn execute(&mut self, opcode: Opcode) {
         match opcode.op {
             0x0 => match opcode.n {
-                0x0 => self.screen = [false; SCREEN_WIDTH * SCREEN_HEIGHT],
+                0x0 => {
+                    self.screen = [false; SCREEN_WIDTH * SCREEN_HEIGHT];
+                    self.draw_flag = true;
+                }
                 0xE => self.pc = self.pop() as usize,
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
@@ -158,6 +196,7 @@ impl Chip8 {
                 let random: u8 = rand::random();
                 self.v[opcode.x as usize] = random & opcode.nn;
             }
+            0xD => self.draw(opcode.x as usize, opcode.y as usize, opcode.n as usize),
             _ => panic!(
                 "unknown opcode {:#06x} at pc={:#05x}",
                 opcode.op,
