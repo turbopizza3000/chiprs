@@ -202,6 +202,25 @@ impl Chip8 {
                 opcode.raw,
                 self.pc - 2
             ),
+            0xE => match opcode.nn {
+                0x9E => {
+                    let key = (self.v[opcode.x as usize] & 0xF) as usize;
+                    if self.keys[key] {
+                        self.pc += 2;
+                    }
+                }
+                0xA1 => {
+                    let key = (self.v[opcode.x as usize] & 0xF) as usize;
+                    if !self.keys[key] {
+                        self.pc += 2;
+                    }
+                }
+                _ => panic!(
+                    "unknown opcode {:#06x} at pc={:#05x}",
+                    opcode.raw,
+                    self.pc - 2
+                ),
+            },
         }
     }
 }
