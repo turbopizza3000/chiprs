@@ -76,6 +76,39 @@ impl Chip8 {
         }
     }
 
+    fn draw(&mut self, x: usize, y: usize, n: usize) {
+        let vx = self.v[x] as usize % SCREEN_WIDTH;
+        let vy = self.v[y] as usize % SCREEN_WIDTH;
+
+        self.v[0xF] = 0;
+
+        for row in 0..n {
+            let py = vy + row;
+            if py >= SCREEN_HEIGHT {
+                break; //clip at the bottom edge
+            }
+
+            let sprite_byte = self.ram[self.i as usize + row];
+
+            for col in 0..8 {
+                let px = vx + col;
+                if px >= SCREEN_WIDTH {
+                    break; //cip at the right edge
+                }
+
+                if sprite_byte & (0x80 >> col) != 0 {
+                    let idx = py * SCREEN_WIDTH + px;
+                    if self.screen[idx] {
+                        self.v[0xF] = 1;
+                    }
+                    self.screen[idx] ^= true;
+                }
+            }
+        }
+
+        self.draw_flag = true;
+    }
+
     fn execute(&mut self, opcode: Opcode) {
         match opcode.op {
             0x0 => match opcode.n {
