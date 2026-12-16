@@ -18,6 +18,7 @@ pub struct Chip8 {
     delay_timer: u8,
     pub sound_timer: u8,
     pub keys: [bool; NUM_KEYS],
+    pub draw_flag: bool,
 }
 
 struct Opcode {
@@ -42,6 +43,7 @@ impl Chip8 {
             delay_timer: 0,
             sound_timer: 0,
             keys: [false; NUM_KEYS],
+            draw_flag: false,
         }
     }
 
