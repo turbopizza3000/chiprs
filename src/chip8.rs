@@ -259,6 +259,14 @@ impl Chip8 {
                     let digit = (self.v[opcode.x as usize] & 0xF) as u16;
                     self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
                 }
+                0x33 => {
+                    let value = self.v[opcode.x as usize];
+                    let i = self.i as usize;
+
+                    self.ram[i] = value / 100;
+                    self.ram[i + 1] = (value / 10) % 10;
+                    self.ram[i + 2] = value % 10;
+                }
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
                     opcode.raw,
