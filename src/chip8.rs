@@ -53,7 +53,7 @@ struct Opcode {
 
 impl Chip8 {
     fn new() -> Self {
-        Chip8 {
+        let mut chip = Chip8 {
             ram: [0; RAM_SIZE],
             stack: [0; STACK_SIZE],
             pc: 0x200,
@@ -65,7 +65,10 @@ impl Chip8 {
             sound_timer: 0,
             keys: [false; NUM_KEYS],
             draw_flag: false,
-        }
+        };
+
+        chip.ram[FONT_START..FONT_START + FONT.len()].copy_from_slice(&FONT);
+        chip
     }
 
     fn push(&mut self, val: u16) {
