@@ -255,15 +255,15 @@ impl Chip8 {
                 0x15 => self.delay_timer = self.v[opcode.x as usize],
                 0x18 => self.sound_timer = self.v[opcode.x as usize],
                 0x1E => self.i += self.v[opcode.x as usize] as u16,
+                0x29 => {
+                    let digit = (self.v[opcode.x as usize] & 0xF) as u16;
+                    self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
+                }
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
                     opcode.raw,
                     self.pc - 2
                 ),
-                0x29 => {
-                    let digit = (self.v[opcode.x as usize] & 0xF) as u16;
-                    self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
-                }
             },
             _ => panic!(
                 "unknown opcode {:#06x} at pc={:#05x}",
