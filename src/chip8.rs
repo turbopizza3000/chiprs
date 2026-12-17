@@ -37,7 +37,7 @@ impl Chip8 {
             pc: 0x200,
             sp: 0,
             i: 0,
-            v: [0; 16],
+            v: [0; NUM_REG],
             screen: [false; SCREEN_HEIGHT * SCREEN_WIDTH],
             delay_timer: 0,
             sound_timer: 0,
