@@ -227,6 +227,9 @@ impl Chip8 {
                         self.pc -= 2;
                     }
                 }
+                0x15 => self.delay_timer = self.v[opcode.x as usize],
+                0x18 => self.sound_timer = self.v[opcode.x as usize],
+                0x1E => self.i += self.v[opcode.x as usize] as u16,
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
                     opcode.raw,
