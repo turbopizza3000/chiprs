@@ -216,6 +216,23 @@ impl Chip8 {
                     self.pc - 2
                 ),
             },
+            0xF => match opcode.nn {
+                0x07 => {
+                    self.v[opcode.x as usize] = self.delay_timer;
+                }
+                0x0A => {
+                    if let Some(key) = self.keys.iter().position(|&down| down) {
+                        self.v[opcode.x as usize] = key as u8;
+                    } else {
+                        self.pc -= 2;
+                    }
+                }
+                _ => panic!(
+                    "unknown opcode {:#06x} at pc={:#05x}",
+                    opcode.raw,
+                    self.pc - 2
+                ),
+            },
             _ => panic!(
                 "unknown opcode {:#06x} at pc={:#05x}",
                 opcode.raw,
