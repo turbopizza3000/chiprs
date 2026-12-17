@@ -197,11 +197,6 @@ impl Chip8 {
                 self.v[opcode.x as usize] = random & opcode.nn;
             }
             0xD => self.draw(opcode.x as usize, opcode.y as usize, opcode.n as usize),
-            _ => panic!(
-                "unknown opcode {:#06x} at pc={:#05x}",
-                opcode.raw,
-                self.pc - 2
-            ),
             0xE => match opcode.nn {
                 0x9E => {
                     let key = (self.v[opcode.x as usize] & 0xF) as usize;
@@ -221,6 +216,11 @@ impl Chip8 {
                     self.pc - 2
                 ),
             },
+            _ => panic!(
+                "unknown opcode {:#06x} at pc={:#05x}",
+                opcode.raw,
+                self.pc - 2
+            ),
         }
     }
 }
