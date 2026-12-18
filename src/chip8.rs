@@ -52,7 +52,7 @@ struct Opcode {
 }
 
 impl Chip8 {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let mut chip = Chip8 {
             ram: [0; RAM_SIZE],
             stack: [0; STACK_SIZE],
