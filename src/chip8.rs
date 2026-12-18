@@ -146,6 +146,7 @@ impl Chip8 {
     }
 
     fn execute(&mut self, opcode: Opcode) {
+        let x = opcode.x as usize;
         match opcode.op {
             0x0 => match opcode.n {
                 0x0 => {
@@ -165,54 +166,51 @@ impl Chip8 {
                 self.pc = opcode.nnn as usize;
             }
             0x3 => {
-                if self.v[opcode.x as usize] == opcode.nn {
+                if self.v[x] == opcode.nn {
                     self.pc += 2;
                 }
             }
             0x4 => {
-                if self.v[opcode.x as usize] != opcode.nn {
+                if self.v[x] != opcode.nn {
                     self.pc += 2;
                 }
             }
             0x5 => {
-                if self.v[opcode.x as usize] == self.v[opcode.y as usize] {
+                if self.v[x] == self.v[opcode.y as usize] {
                     self.pc += 2;
                 }
             }
-            0x6 => self.v[opcode.x as usize] = opcode.nn,
-            0x7 => self.v[opcode.x as usize] = self.v[opcode.x as usize].wrapping_add(opcode.nn),
+            0x6 => self.v[x] = opcode.nn,
+            0x7 => self.v[x] = self.v[x].wrapping_add(opcode.nn),
             0x8 => match opcode.n {
-                0x0 => self.v[opcode.x as usize] = self.v[opcode.y as usize],
-                0x1 => self.v[opcode.x as usize] |= self.v[opcode.y as usize],
-                0x2 => self.v[opcode.x as usize] &= self.v[opcode.y as usize],
-                0x3 => self.v[opcode.x as usize] ^= self.v[opcode.y as usize],
+                0x0 => self.v[x] = self.v[opcode.y as usize],
+                0x1 => self.v[x] |= self.v[opcode.y as usize],
+                0x2 => self.v[x] &= self.v[opcode.y as usize],
+                0x3 => self.v[x] ^= self.v[opcode.y as usize],
                 0x4 => {
-                    let (sum, carry) =
-                        self.v[opcode.x as usize].overflowing_add(self.v[opcode.y as usize]);
+                    let (sum, carry) = self.v[x].overflowing_add(self.v[opcode.y as usize]);
 
-                    self.v[opcode.x as usize] = sum;
+                    self.v[x] = sum;
                     self.v[0xF] = carry as u8;
                 }
                 0x5 => {
-                    let (diff, borrow) =
-                        self.v[opcode.x as usize].overflowing_sub(self.v[opcode.y as usize]);
-                    self.v[opcode.x as usize] = diff;
+                    let (diff, borrow) = self.v[x].overflowing_sub(self.v[opcode.y as usize]);
+                    self.v[x] = diff;
                     self.v[0xF] = !borrow as u8;
                 }
                 0x6 => {
-                    let lsb: u8 = self.v[opcode.x as usize] & 0x1;
-                    self.v[opcode.x as usize] >>= 1;
+                    let lsb: u8 = self.v[x] & 0x1;
+                    self.v[x] >>= 1;
                     self.v[0xF] = lsb;
                 }
                 0x7 => {
-                    let (diff, borrow) =
-                        self.v[opcode.y as usize].overflowing_sub(self.v[opcode.x as usize]);
-                    self.v[opcode.x as usize] = diff;
+                    let (diff, borrow) = self.v[opcode.y as usize].overflowing_sub(self.v[x]);
+                    self.v[x] = diff;
                     self.v[0xF] = !borrow as u8;
                 }
                 0xE => {
-                    let msb: u8 = (self.v[opcode.x as usize] >> 7) & 1;
-                    self.v[opcode.x as usize] <<= 1;
+                    let msb: u8 = (self.v[x] >> 7) & 1;
+                    self.v[x] <<= 1;
                     self.v[0xF] = msb;
                 }
                 _ => panic!(
@@ -222,7 +220,7 @@ impl Chip8 {
                 ),
             },
             0x9 => {
-                if self.v[opcode.x as usize] != self.v[opcode.y as usize] {
+                if self.v[x] != self.v[opcode.y as usize] {
                     self.pc += 2;
                 }
             }
@@ -230,18 +228,18 @@ impl Chip8 {
             0xB => self.pc = (self.v[0x0] as u16 + opcode.nnn) as usize,
             0xC => {
                 let random: u8 = rand::random();
-                self.v[opcode.x as usize] = random & opcode.nn;
+                self.v[x] = random & opcode.nn;
             }
-            0xD => self.draw(opcode.x as usize, opcode.y as usize, opcode.n as usize),
+            0xD => self.draw(x, opcode.y as usize, opcode.n as usize),
             0xE => match opcode.nn {
                 0x9E => {
-                    let key = (self.v[opcode.x as usize] & 0xF) as usize;
+                    let key = (self.v[x] & 0xF) as usize;
                     if self.keys[key] {
                         self.pc += 2;
                     }
                 }
                 0xA1 => {
-                    let key = (self.v[opcode.x as usize] & 0xF) as usize;
+                    let key = (self.v[x] & 0xF) as usize;
                     if !self.keys[key] {
                         self.pc += 2;
                     }
@@ -254,24 +252,24 @@ impl Chip8 {
             },
             0xF => match opcode.nn {
                 0x07 => {
-                    self.v[opcode.x as usize] = self.delay_timer;
+                    self.v[x] = self.delay_timer;
                 }
                 0x0A => {
                     if let Some(key) = self.keys.iter().position(|&down| down) {
-                        self.v[opcode.x as usize] = key as u8;
+                        self.v[x] = key as u8;
                     } else {
                         self.pc -= 2;
                     }
                 }
-                0x15 => self.delay_timer = self.v[opcode.x as usize],
-                0x18 => self.sound_timer = self.v[opcode.x as usize],
-                0x1E => self.i += self.v[opcode.x as usize] as u16,
+                0x15 => self.delay_timer = self.v[x],
+                0x18 => self.sound_timer = self.v[x],
+                0x1E => self.i += self.v[x] as u16,
                 0x29 => {
-                    let digit = (self.v[opcode.x as usize] & 0xF) as u16;
+                    let digit = (self.v[x] & 0xF) as u16;
                     self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
                 }
                 0x33 => {
-                    let value = self.v[opcode.x as usize];
+                    let value = self.v[x];
                     let i = self.i as usize;
 
                     self.ram[i] = value / 100;
@@ -279,12 +277,12 @@ impl Chip8 {
                     self.ram[i + 2] = value % 10;
                 }
                 0x55 => {
-                    for idx in 0..=opcode.x as usize {
+                    for idx in 0..=x {
                         self.ram[self.i as usize + idx] = self.v[idx];
                     }
                 }
                 0x65 => {
-                    for idx in 0..=opcode.x as usize {
+                    for idx in 0..=x {
                         self.v[idx] = self.ram[self.i as usize + idx];
                     }
                 }
