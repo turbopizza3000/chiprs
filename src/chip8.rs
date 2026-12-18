@@ -267,6 +267,11 @@ impl Chip8 {
                     self.ram[i + 1] = (value / 10) % 10;
                     self.ram[i + 2] = value % 10;
                 }
+                0x55 => {
+                    for idx in 0..opcode.x as usize {
+                        
+                    }
+                }
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
                     opcode.raw,
