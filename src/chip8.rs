@@ -268,8 +268,13 @@ impl Chip8 {
                     self.ram[i + 2] = value % 10;
                 }
                 0x55 => {
-                    for idx in 0..opcode.x as usize {
-                        
+                    for idx in 0..=opcode.x as usize {
+                        self.ram[self.i as usize + idx] = self.v[idx];
+                    }
+                }
+                0x65 => {
+                    for idx in 0..=opcode.x as usize {
+                        self.v[idx] = self.ram[self.i as usize + idx];
                     }
                 }
                 _ => panic!(
