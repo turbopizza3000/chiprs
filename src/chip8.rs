@@ -301,4 +301,11 @@ impl Chip8 {
             ),
         }
     }
+
+    fn step(&mut self) {
+        let raw: u16 = self.fetch();
+        let opcode = Self::decode(raw);
+
+        self.execute(opcode);
+    }
 }
