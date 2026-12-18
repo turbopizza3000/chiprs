@@ -101,6 +101,17 @@ impl Chip8 {
         }
     }
 
+    fn load_rom(&mut self, bytes: &[u8]) -> Result<(), String> {
+        if bytes.len() > RAM_SIZE - 0x200 {
+            return Err("ROM too large".to_string());
+        }
+
+        self.ram[0x200..0x200 + bytes.len()].copy_from_slice(bytes);
+        self.pc = 0x200;
+
+        Ok(())
+    }
+
     fn draw(&mut self, x: usize, y: usize, n: usize) {
         let vx = self.v[x] as usize % SCREEN_WIDTH;
         let vy = self.v[y] as usize % SCREEN_HEIGHT;
