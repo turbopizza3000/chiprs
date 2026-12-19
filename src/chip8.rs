@@ -300,6 +300,16 @@ impl Chip8 {
         }
     }
 
+    pub fn tick_timers(&mut self) {
+        if self.delay_timer > 0 {
+            self.delay_timer -= 1;
+        }
+
+        if self.sound_timer > 0 {
+            self.delay_timer -= 1;
+        }
+    }
+
     pub fn step(&mut self) {
         let raw: u16 = self.fetch();
         let opcode = Self::decode(raw);
