@@ -306,7 +306,7 @@ impl Chip8 {
         }
 
         if self.sound_timer > 0 {
-            self.delay_timer -= 1;
+            self.sound_timer -= 1;
         }
     }
 
