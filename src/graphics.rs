@@ -1,5 +1,10 @@
 use minifb::{Key, Scale, ScaleMode, Window, WindowOptions};
 
+struct Display {
+    window: Window,
+    buffer: Vec<u32>,
+}
+
 const KEY_MAP: [(Key, usize); 16] = [
     (Key::Key1, 0x1),
     (Key::Key2, 0x2),
