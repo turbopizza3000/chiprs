@@ -1,4 +1,4 @@
-use minifb::Key;
+use minifb::{Key, Scale, ScaleMode, Window, WindowOptions};
 
 const KEY_MAP: [(Key, usize); 16] = [
     (Key::Key1, 0x1),
