@@ -101,7 +101,7 @@ impl Chip8 {
         }
     }
 
-    fn load_rom(&mut self, bytes: &[u8]) -> Result<(), String> {
+    pub fn load_rom(&mut self, bytes: &[u8]) -> Result<(), String> {
         if bytes.len() > RAM_SIZE - 0x200 {
             return Err("ROM too large".to_string());
         }
