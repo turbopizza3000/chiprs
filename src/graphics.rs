@@ -1,5 +1,8 @@
 use minifb::{Key, Scale, ScaleMode, Window, WindowOptions};
 
+const ON_COLOR: u32 = 0x222222;
+const OFF_COLOR: u32 = 0xE8E4D0;
+
 struct Display {
     window: Window,
     buffer: Vec<u32>,
