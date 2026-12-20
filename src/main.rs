@@ -7,7 +7,7 @@ mod graphics;
 fn main() {
     let quirks = Quirks {
         vf_reset: true,
-        memory: false,
+        increment_i: false,
         display_wait: false,
         clipping: false,
         shifting: false,
