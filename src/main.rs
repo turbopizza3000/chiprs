@@ -1,11 +1,20 @@
-use crate::chip8::{Chip8, SCREEN_HEIGHT, SCREEN_WIDTH};
+use crate::chip8::{Chip8, Quirks, SCREEN_HEIGHT, SCREEN_WIDTH};
 use crate::graphics::Display;
 
 mod chip8;
 mod graphics;
 
 fn main() {
-    let mut chip = Chip8::new();
+    let quirks = Quirks {
+        vf_reset: true,
+        memory: false,
+        display_wait: false,
+        clipping: false,
+        shifting: false,
+        jumping: false,
+    };
+
+    let mut chip = Chip8::new(quirks);
     let mut display = Display::new().unwrap();
 
     let path = std::env::args()

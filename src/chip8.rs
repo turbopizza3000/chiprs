@@ -28,12 +28,12 @@ const FONT: [u8; 80] = [
 ];
 
 pub struct Quirks {
-    vf_reset: bool,
-    memory: bool,
-    display_wait: bool,
-    clipping: bool,
-    shifting: bool,
-    jumping: bool,
+    pub vf_reset: bool,
+    pub memory: bool,
+    pub display_wait: bool,
+    pub clipping: bool,
+    pub shifting: bool,
+    pub jumping: bool,
 }
 
 pub struct Chip8 {
@@ -62,7 +62,7 @@ struct Opcode {
 }
 
 impl Chip8 {
-    pub fn new() -> Self {
+    pub fn new(quirks: Quirks) -> Self {
         let mut chip = Chip8 {
             ram: [0; RAM_SIZE],
             stack: [0; STACK_SIZE],
@@ -75,14 +75,7 @@ impl Chip8 {
             sound_timer: 0,
             keys: [false; NUM_KEYS],
             draw_flag: false,
-            quirks: Quirks {
-                vf_reset: false,
-                memory: false,
-                display_wait: false,
-                clipping: false,
-                shifting: false,
-                jumping: false,
-            },
+            quirks,
         };
 
         chip.ram[FONT_START..FONT_START + FONT.len()].copy_from_slice(&FONT);
