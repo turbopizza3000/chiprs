@@ -49,6 +49,7 @@ pub struct Chip8 {
     pub keys: [bool; NUM_KEYS],
     pub draw_flag: bool,
     quirks: Quirks,
+    vblank: bool,
 }
 
 struct Opcode {
@@ -75,6 +76,7 @@ impl Chip8 {
             sound_timer: 0,
             keys: [false; NUM_KEYS],
             draw_flag: false,
+            vblank: false,
             quirks,
         };
 
@@ -256,7 +258,15 @@ impl Chip8 {
                 let random: u8 = rand::random();
                 self.v[x] = random & opcode.nn;
             }
-            0xD => self.draw(x, opcode.y as usize, opcode.n as usize),
+            0xD => {
+                if self.quirks.display_wait && !self.vblank {
+                    self.pc -= 2;
+                    return;
+                }
+
+                self.draw(x, opcode.y as usize, opcode.n as usize);
+                self.vblank = false;
+            }
             0xE => match opcode.nn {
                 0x9E => {
                     let key = (self.v[x] & 0xF) as usize;
@@ -342,6 +352,8 @@ impl Chip8 {
         if self.sound_timer > 0 {
             self.sound_timer -= 1;
         }
+
+        self.vblank = true;
     }
 
     pub fn step(&mut self) {

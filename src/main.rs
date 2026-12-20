@@ -8,7 +8,7 @@ fn main() {
     let quirks = Quirks {
         vf_reset: true,
         increment_i: true,
-        display_wait: false,
+        display_wait: true,
         clipping: false,
         shifting: false,
         jumping: false,
