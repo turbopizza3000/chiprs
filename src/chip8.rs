@@ -306,10 +306,18 @@ impl Chip8 {
                     for idx in 0..=x {
                         self.ram[self.i as usize + idx] = self.v[idx];
                     }
+
+                    if self.quirks.increment_i {
+                        self.i += x as u16 + 1;
+                    }
                 }
                 0x65 => {
                     for idx in 0..=x {
                         self.v[idx] = self.ram[self.i as usize + idx];
+                    }
+
+                    if self.quirks.increment_i {
+                        self.i += x as u16 + 1;
                     }
                 }
                 _ => panic!(
