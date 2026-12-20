@@ -52,4 +52,10 @@ impl Display {
     pub fn is_open(&self) -> bool {
         self.window.is_open() && !self.window.is_key_down(Key::Escape)
     }
+
+    pub fn update_keys(&self, keys: &mut [bool; 16]) {
+        for (kb_key, chip_key) in KEY_MAP {
+            keys[chip_key] = self.window.is_key_down(kb_key);
+        }
+    }
 }
