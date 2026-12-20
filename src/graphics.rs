@@ -58,4 +58,13 @@ impl Display {
             keys[chip_key] = self.window.is_key_down(kb_key);
         }
     }
+
+    pub fn render(&mut self, screen: &[bool]) {
+        for (pixel, &on) in self.buffer.iter_mut().zip(screen) {
+            *pixel = if on { ON_COLOR } else { OFF_COLOR };
+        }
+        self.window
+            .update_with_buffer(&self.buffer, SCREEN_WIDTH, SCREEN_HEIGHT)
+            .unwrap();
+    }
 }
