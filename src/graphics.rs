@@ -1,3 +1,6 @@
+use std::io::Error;
+
+use crate::chip8::{SCREEN_HEIGHT, SCREEN_WIDTH};
 use minifb::{Key, Scale, ScaleMode, Window, WindowOptions};
 
 const ON_COLOR: u32 = 0x222222;
@@ -26,3 +29,25 @@ const KEY_MAP: [(Key, usize); 16] = [
     (Key::C, 0xB),
     (Key::V, 0xF),
 ];
+
+impl Display {
+    pub fn new() -> Result<Self, minifb::Error> {
+        let mut window = Window::new(
+            "CHIP-8",
+            SCREEN_WIDTH,
+            SCREEN_HEIGHT,
+            WindowOptions {
+                resize: true,
+                scale: Scale::X16,
+                scale_mode: ScaleMode::AspectRatioStretch,
+                ..WindowOptions::default()
+            },
+        )?;
+        window.set_target_fps(60);
+
+        Ok(Self {
+            window,
+            buffer: vec![OFF_COLOR; SCREEN_WIDTH * SCREEN_HEIGHT],
+        })
+    }
+}
