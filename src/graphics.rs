@@ -67,4 +67,10 @@ impl Display {
             .update_with_buffer(&self.buffer, SCREEN_WIDTH, SCREEN_HEIGHT)
             .unwrap();
     }
+
+    pub fn present(&mut self) {
+        self.window
+            .update_with_buffer(&self.buffer, SCREEN_WIDTH, SCREEN_HEIGHT)
+            .unwrap();
+    }
 }
