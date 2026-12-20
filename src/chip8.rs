@@ -184,9 +184,18 @@ impl Chip8 {
             0x7 => self.v[x] = self.v[x].wrapping_add(opcode.nn),
             0x8 => match opcode.n {
                 0x0 => self.v[x] = self.v[opcode.y as usize],
-                0x1 => self.v[x] |= self.v[opcode.y as usize],
-                0x2 => self.v[x] &= self.v[opcode.y as usize],
-                0x3 => self.v[x] ^= self.v[opcode.y as usize],
+                0x1 => {
+                    self.v[x] |= self.v[opcode.y as usize];
+                    self.v[0xF] = 0;
+                }
+                0x2 => {
+                    self.v[x] &= self.v[opcode.y as usize];
+                    self.v[0xF] = 0;
+                }
+                0x3 => {
+                    self.v[x] ^= self.v[opcode.y as usize];
+                    self.v[0xF] = 0;
+                }
                 0x4 => {
                     let (sum, carry) = self.v[x].overflowing_add(self.v[opcode.y as usize]);
 
