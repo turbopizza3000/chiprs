@@ -1,4 +1,4 @@
-use crate::chip8::{Chip8, Quirks, SCREEN_HEIGHT, SCREEN_WIDTH};
+use crate::chip8::{Chip8, Quirks};
 use crate::graphics::Display;
 
 mod chip8;
