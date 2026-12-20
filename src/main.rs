@@ -8,8 +8,12 @@ fn main() {
     let mut chip = Chip8::new();
     let mut display = Display::new().unwrap();
 
-    let bytes = std::fs::read("rom/ibm_logo.ch8");
-    let rom = chip.load_rom(&bytes.unwrap());
+    let path = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "rom/ibm_logo.ch8".to_string());
+
+    let bytes = std::fs::read(&path).expect("failed to read ROM");
+    chip.load_rom(&bytes).expect("failed to load ROM");
 
     while display.is_open() {
         display.update_keys(&mut chip.keys);
