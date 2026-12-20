@@ -27,6 +27,15 @@ const FONT: [u8; 80] = [
     0xF0, 0x80, 0xF0, 0x80, 0x80, //F
 ];
 
+pub struct Quirks {
+    vf_reset: bool,
+    memory: bool,
+    display_wait: bool,
+    clipping: bool,
+    shifting: bool,
+    jumping: bool,
+}
+
 pub struct Chip8 {
     ram: [u8; RAM_SIZE],
     stack: [u16; STACK_SIZE],
@@ -39,6 +48,7 @@ pub struct Chip8 {
     pub sound_timer: u8,
     pub keys: [bool; NUM_KEYS],
     pub draw_flag: bool,
+    quirks: Quirks,
 }
 
 struct Opcode {
@@ -65,6 +75,14 @@ impl Chip8 {
             sound_timer: 0,
             keys: [false; NUM_KEYS],
             draw_flag: false,
+            quirks: Quirks {
+                vf_reset: false,
+                memory: false,
+                display_wait: false,
+                clipping: false,
+                shifting: false,
+                jumping: false,
+            },
         };
 
         chip.ram[FONT_START..FONT_START + FONT.len()].copy_from_slice(&FONT);
@@ -186,15 +204,21 @@ impl Chip8 {
                 0x0 => self.v[x] = self.v[opcode.y as usize],
                 0x1 => {
                     self.v[x] |= self.v[opcode.y as usize];
-                    self.v[0xF] = 0;
+                    if self.quirks.vf_reset {
+                        self.v[0xF] = 0
+                    }
                 }
                 0x2 => {
                     self.v[x] &= self.v[opcode.y as usize];
-                    self.v[0xF] = 0;
+                    if self.quirks.vf_reset {
+                        self.v[0xF] = 0
+                    }
                 }
                 0x3 => {
                     self.v[x] ^= self.v[opcode.y as usize];
-                    self.v[0xF] = 0;
+                    if self.quirks.vf_reset {
+                        self.v[0xF] = 0
+                    }
                 }
                 0x4 => {
                     let (sum, carry) = self.v[x].overflowing_add(self.v[opcode.y as usize]);
