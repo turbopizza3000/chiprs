@@ -1,5 +1,3 @@
-use std::io::Error;
-
 use crate::chip8::{SCREEN_HEIGHT, SCREEN_WIDTH};
 use minifb::{Key, Scale, ScaleMode, Window, WindowOptions};
 
