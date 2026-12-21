@@ -1,6 +1,8 @@
+use crate::audio::Audio;
 use crate::chip8::{Chip8, Quirks};
 use crate::graphics::Display;
 
+mod audio;
 mod chip8;
 mod graphics;
 
@@ -16,6 +18,7 @@ fn main() {
 
     let mut chip = Chip8::new(quirks);
     let mut display = Display::new().unwrap();
+    let audio = Audio::new();
 
     let path = std::env::args()
         .nth(1)
@@ -31,7 +34,12 @@ fn main() {
             chip.step();
         }
 
+        if let Some(a) = &audio {
+            a.set_beeping(chip.sound_timer > 0);
+        }
+
         chip.tick_timers();
+
         if chip.draw_flag {
             display.render(&chip.screen);
             chip.draw_flag = false;
