@@ -1,6 +1,7 @@
 use crate::chip8::{Chip8, Quirks};
 use crate::graphics::Display;
 
+mod audio;
 mod chip8;
 mod graphics;
 
