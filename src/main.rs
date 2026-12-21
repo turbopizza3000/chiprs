@@ -34,11 +34,11 @@ fn main() {
             chip.step();
         }
 
-        chip.tick_timers();
-
         if let Some(a) = &audio {
             a.set_beeping(chip.sound_timer > 0);
         }
+
+        chip.tick_timers();
 
         if chip.draw_flag {
             display.render(&chip.screen);
