@@ -50,6 +50,7 @@ pub struct Chip8 {
     pub draw_flag: bool,
     quirks: Quirks,
     vblank: bool,
+    wait_key: Option<u8>,
 }
 
 struct Opcode {
@@ -78,6 +79,7 @@ impl Chip8 {
             draw_flag: false,
             vblank: false,
             quirks,
+            wait_key: None,
         };
 
         chip.ram[FONT_START..FONT_START + FONT.len()].copy_from_slice(&FONT);
@@ -310,13 +312,19 @@ impl Chip8 {
                 0x07 => {
                     self.v[x] = self.delay_timer;
                 }
-                0x0A => {
-                    if let Some(key) = self.keys.iter().position(|&down| down) {
-                        self.v[x] = key as u8;
-                    } else {
+                0x0A => match self.wait_key {
+                    None => {
+                        self.wait_key = self.keys.iter().position(|&d| d).map(|k| k as u8);
                         self.pc -= 2;
                     }
-                }
+                    Some(k) if self.keys[k as usize] => {
+                        self.pc -= 2;
+                    }
+                    Some(k) => {
+                        self.v[x] = k;
+                        self.wait_key = None;
+                    }
+                },
                 0x15 => self.delay_timer = self.v[x],
                 0x18 => self.sound_timer = self.v[x],
                 0x1E => self.i += self.v[x] as u16,
