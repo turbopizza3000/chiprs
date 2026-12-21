@@ -132,17 +132,23 @@ impl Chip8 {
         self.v[0xF] = 0;
 
         for row in 0..n {
-            let py = vy + row;
+            let mut py = vy + row;
             if py >= SCREEN_HEIGHT {
-                break; //clip at the bottom edge
+                if self.quirks.clipping {
+                    break;
+                }
+                py %= SCREEN_HEIGHT;
             }
 
             let sprite_byte = self.ram[self.i as usize + row];
 
             for col in 0..8 {
-                let px = vx + col;
+                let mut px = vx + col;
                 if px >= SCREEN_WIDTH {
-                    break; //clip at the right edge
+                    if self.quirks.clipping {
+                        break;
+                    }
+                    px %= SCREEN_WIDTH;
                 }
 
                 if sprite_byte & (0x80 >> col) != 0 {

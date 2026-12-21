@@ -9,7 +9,7 @@ fn main() {
         vf_reset: true,
         increment_i: true,
         display_wait: true,
-        clipping: false,
+        clipping: true,
         shifting: false,
         jumping: false,
     };
