@@ -17,4 +17,12 @@ impl Audio {
 
         Some(Self { handle, player })
     }
+
+    pub fn set_beeping(&self, on: bool) {
+        if on {
+            self.player.play();
+        } else {
+            self.player.pause();
+        }
+    }
 }
