@@ -261,7 +261,13 @@ impl Chip8 {
                 }
             }
             0xA => self.i = opcode.nnn,
-            0xB => self.pc = (self.v[0x0] as u16 + opcode.nnn) as usize,
+            0xB => {
+                if self.quirks.jumping {
+                    self.pc = (self.v[x] as u16 + opcode.nnn) as usize;
+                } else {
+                    self.pc = (self.v[0x0] as u16 + opcode.nnn) as usize;
+                }
+            }
             0xC => {
                 let random: u8 = rand::random();
                 self.v[x] = random & opcode.nn;
