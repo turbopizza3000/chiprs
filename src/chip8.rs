@@ -227,9 +227,13 @@ impl Chip8 {
                     self.v[0xF] = !borrow as u8;
                 }
                 0x6 => {
-                    let lsb: u8 = self.v[x] & 0x1;
-                    self.v[x] >>= 1;
-                    self.v[0xF] = lsb;
+                    let val = if self.quirks.shifting {
+                        self.v[x]
+                    } else {
+                        self.v[opcode.y as usize]
+                    };
+                    self.v[x] = val >> 1;
+                    self.v[0xF] = val & 1;
                 }
                 0x7 => {
                     let (diff, borrow) = self.v[opcode.y as usize].overflowing_sub(self.v[x]);
@@ -237,9 +241,13 @@ impl Chip8 {
                     self.v[0xF] = !borrow as u8;
                 }
                 0xE => {
-                    let msb: u8 = (self.v[x] >> 7) & 1;
-                    self.v[x] <<= 1;
-                    self.v[0xF] = msb;
+                    let val = if self.quirks.shifting {
+                        self.v[x]
+                    } else {
+                        self.v[opcode.y as usize]
+                    };
+                    self.v[x] = val << 1;
+                    self.v[0xF] = (val >> 7) & 1;
                 }
                 _ => panic!(
                     "unknown opcode {:#06x} at pc={:#05x}",
