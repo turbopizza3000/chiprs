@@ -27,11 +27,15 @@ const FONT: [u8; 80] = [
     0xF0, 0x80, 0xF0, 0x80, 0x80, //F
 ];
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum EmuError {
+    #[error("unknown opcode {raw:#06x} at pc={pc:#05x}")]
     UnknownOpcode { raw: u16, pc: usize },
+    #[error("stack overflow")]
     StackOverflow,
+    #[error("stack underflow")]
     StackUnderflow,
+    #[error("address {addr:#06x} out of bonds")]
     OutOfBonds { addr: usize },
 }
 
