@@ -98,6 +98,13 @@ impl Chip8 {
         chip
     }
 
+    fn unknown(&self, opcode: &Opcode) -> EmuError {
+        EmuError::UnknownOpcode {
+            raw: opcode.raw,
+            pc: self.pc - 2,
+        }
+    }
+
     fn push(&mut self, val: u16) {
         self.stack[self.sp] = val;
         self.sp += 1;
