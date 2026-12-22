@@ -9,7 +9,7 @@ pub struct Audio {
 impl Audio {
     pub fn new() -> Option<Self> {
         let handle = rodio::DeviceSinkBuilder::open_default_sink().ok()?;
-        let player = Player::connect_new(&handle.mixer());
+        let player = Player::connect_new(handle.mixer());
 
         let source = SineWave::new(432.0).amplify(0.1);
 
