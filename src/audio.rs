@@ -2,7 +2,7 @@ use rodio::source::SineWave;
 use rodio::{MixerDeviceSink, Player, Source};
 
 pub struct Audio {
-    handle: MixerDeviceSink,
+    _handle: MixerDeviceSink,
     player: Player,
 }
 
@@ -16,7 +16,10 @@ impl Audio {
         player.pause();
         player.append(source);
 
-        Some(Self { handle, player })
+        Some(Self {
+            _handle: handle,
+            player,
+        })
     }
 
     pub fn set_beeping(&self, on: bool) {
