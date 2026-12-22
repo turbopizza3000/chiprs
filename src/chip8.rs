@@ -27,6 +27,14 @@ const FONT: [u8; 80] = [
     0xF0, 0x80, 0xF0, 0x80, 0x80, //F
 ];
 
+#[derive(Debug)]
+pub enum EmuError {
+    UnknownOpcode { raw: u16, pc: usize },
+    StackOverflow,
+    StackUnderflow,
+    OutOfBonds { addr: usize },
+}
+
 pub struct Quirks {
     pub vf_reset: bool,
     pub increment_i: bool,
