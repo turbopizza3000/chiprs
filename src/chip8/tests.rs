@@ -70,3 +70,21 @@ fn store_load_roundtrip() {
     c.step().unwrap();
     assert_eq!(&c.v[0..3], &[1, 2, 3]);
 }
+
+#[test]
+fn draw_collision_sets_vf() {
+    let mut c = chip();
+    c.i = 0x300;
+    c.ram[0x300] = 0b1000_0000;
+    //V0=0, V1=0, draw 1 row twice
+    run(&mut c, &[0x6000, 0x6100, 0xD011, 0xD011]);
+    assert!(!c.screen[0]); //erased by the second draw
+    assert_eq!(c.v[0xF], 1);
+}
+
+#[test]
+fn ret_with_empty_stack_errors() {
+    let mut c = chip();
+    c.load_rom(&0x00EEu16.to_be_bytes()).unwrap();
+    assert!(matches!(c.step(), Err(EmuError::StackUnderflow)));
+}
