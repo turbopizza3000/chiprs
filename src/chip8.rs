@@ -375,7 +375,7 @@ impl Chip8 {
                     }
 
                     if self.quirks.increment_i {
-                        self.i += x as u16 + 1;
+                        self.i = self.i.wrapping_add(x as u16 + 1);
                     }
                 }
                 0x65 => {
@@ -385,7 +385,7 @@ impl Chip8 {
                     }
 
                     if self.quirks.increment_i {
-                        self.i += x as u16 + 1;
+                        self.i = self.i.wrapping_add(x as u16 + 1);
                     }
                 }
                 _ => return Err(self.unknown(&opcode)),
