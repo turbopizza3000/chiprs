@@ -36,7 +36,7 @@ pub enum EmuError {
     #[error("stack underflow")]
     StackUnderflow,
     #[error("address {addr:#06x} out of bonds")]
-    OutOfBonds { addr: usize },
+    OutOfBounds { addr: usize },
 }
 
 pub struct Quirks {
