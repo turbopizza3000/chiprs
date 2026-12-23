@@ -163,6 +163,10 @@ impl Chip8 {
     }
 
     fn draw(&mut self, x: usize, y: usize, n: usize) -> Result<(), EmuError> {
+        if n > 0 {
+            self.check_addr(self.i as usize + n - 1)?;
+        }
+
         let vx = self.v[x] as usize % SCREEN_WIDTH;
         let vy = self.v[y] as usize % SCREEN_HEIGHT;
 
