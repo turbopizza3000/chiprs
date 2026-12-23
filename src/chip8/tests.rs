@@ -18,3 +18,31 @@ fn run(c: &mut Chip8, program: &[u16]) {
         c.step().unwrap();
     }
 }
+
+#[test]
+fn add_sets_carry() {
+    let mut c = chip();
+    run(&mut c, &[0x60FF, 0x6102, 0x8014]); //V0=255, V1=2, V0+=V1
+    assert_eq!(c.v[0], 1);
+    assert_eq!(c.v[0xF], 1);
+}
+
+#[test]
+fn sub_sets_not_borrow_flag() {
+    let mut c = chip();
+    run(&mut c, &[0x6005, 0x6103, 0x8015]); //V0=5, V1=3, V0-=V1
+    assert_eq!(c.v[0], 2);
+    assert_eq!(c.v[0xF], 1);
+
+    let mut c = chip();
+    run(&mut c, &[0x6003, 0x6105, 0x8015]); //V0=3, V1=5, V0-=V1
+    assert_eq!(c.v[0], 254); //3 - 5 borrows
+    assert_eq!(c.v[0xF], 0);
+}
+
+#[test]
+fn flag_wins_when_x_is_vf() {
+    let mut c = chip();
+    run(&mut c, &[0x6FFF, 0x6102, 0x8F14]); // VF=255, V1=2, VF+=V1
+    assert_eq!(c.v[0xF], 1); // carry flag, not the sum
+}
