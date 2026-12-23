@@ -43,8 +43,8 @@ fn sub_sets_not_borrow_flag() {
 #[test]
 fn flag_wins_when_x_is_vf() {
     let mut c = chip();
-    run(&mut c, &[0x6FFF, 0x6102, 0x8F14]); // VF=255, V1=2, VF+=V1
-    assert_eq!(c.v[0xF], 1); // carry flag, not the sum
+    run(&mut c, &[0x6FFF, 0x6101, 0x8F14]); // VF=255, V1=1, VF+=V1
+    assert_eq!(c.v[0xF], 1); // carry flag, not the sum; wrapped sum is 0
 }
 
 #[test]
