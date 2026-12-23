@@ -132,12 +132,13 @@ impl Chip8 {
         Ok(self.stack[self.sp])
     }
 
-    fn fetch(&mut self) -> u16 {
-        let high = (self.ram[self.pc] as u16) << 8;
-        let low = self.ram[self.pc + 1] as u16;
+    fn fetch(&mut self) -> Result<u16, EmuError> {
+        let high = self.check_addr(self.pc)?;
+        let low = self.check_addr(self.pc + 1)?;
+        let raw = (self.ram[high] as u16) << 8 | self.ram[low] as u16;
         self.pc += 2;
 
-        high | low
+        Ok(raw)
     }
 
     fn decode(raw: u16) -> Opcode {
@@ -403,7 +404,7 @@ impl Chip8 {
     }
 
     pub fn step(&mut self) -> Result<(), EmuError> {
-        let raw: u16 = self.fetch();
+        let raw: u16 = self.fetch()?;
         let opcode = Self::decode(raw);
 
         self.execute(opcode)
