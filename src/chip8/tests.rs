@@ -46,3 +46,27 @@ fn flag_wins_when_x_is_vf() {
     run(&mut c, &[0x6FFF, 0x6102, 0x8F14]); // VF=255, V1=2, VF+=V1
     assert_eq!(c.v[0xF], 1); // carry flag, not the sum
 }
+
+#[test]
+fn bcd_splits_digits() {
+    let mut c = chip();
+    c.i = 0x300;
+    run(&mut c, &[0x609C, 0xF033]); //V0=156, FX33
+    assert_eq!(&c.ram[0x300..0x303], &[1, 5, 6]);
+}
+
+#[test]
+fn store_load_roundtrip() {
+    let mut c = chip();
+    c.i = 0x300;
+    //V0=1, V1=2, V2=3, FX55 with x=2, clear V0..V2, FX65 with x=2
+    run(&mut c, &[0x6001, 0x6102, 0x6203, 0xF255]);
+    c.v[0] = 0;
+    c.v[1] = 0;
+    c.v[2] = 0;
+    c.i = 0x300; //increment_i moved it
+    c.pc = 0x200;
+    c.load_rom(&0xF265u16.to_be_bytes()).unwrap();
+    c.step().unwrap();
+    assert_eq!(&c.v[0..3], &[1, 2, 3]);
+}
