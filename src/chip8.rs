@@ -1,3 +1,5 @@
+use std::slice::ChunksExactMut;
+
 const RAM_SIZE: usize = 4096;
 pub const SCREEN_HEIGHT: usize = 32;
 pub const SCREEN_WIDTH: usize = 64;
@@ -96,6 +98,14 @@ impl Chip8 {
 
         chip.ram[FONT_START..FONT_START + FONT.len()].copy_from_slice(&FONT);
         chip
+    }
+
+    fn check_addr(&self, address: usize) -> Result<usize, EmuError> {
+        if address < RAM_SIZE {
+            Ok(address)
+        } else {
+            Err(EmuError::OutOfBounds { addr: address })
+        }
     }
 
     fn unknown(&self, opcode: &Opcode) -> EmuError {
