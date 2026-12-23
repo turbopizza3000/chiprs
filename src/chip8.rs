@@ -206,12 +206,12 @@ impl Chip8 {
     fn execute(&mut self, opcode: Opcode) -> Result<(), EmuError> {
         let x = opcode.x as usize;
         match opcode.op {
-            0x0 => match opcode.nn {
-                0xE0 => {
+            0x0 => match opcode.nnn {
+                0x0E0 => {
                     self.screen = [false; SCREEN_WIDTH * SCREEN_HEIGHT];
                     self.draw_flag = true;
                 }
-                0xEE => self.pc = self.pop()? as usize,
+                0x0EE => self.pc = self.pop()? as usize,
                 _ => return Err(self.unknown(&opcode)),
             },
             0x1 => self.pc = opcode.nnn as usize,
