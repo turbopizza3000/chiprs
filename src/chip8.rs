@@ -360,10 +360,13 @@ impl Chip8 {
                 0x33 => {
                     let value = self.v[x];
                     let i = self.i as usize;
+                    let a0 = self.check_addr(i)?;
+                    let a1 = self.check_addr(i + 1)?;
+                    let a2 = self.check_addr(i + 2)?;
 
-                    self.ram[i] = value / 100;
-                    self.ram[i + 1] = (value / 10) % 10;
-                    self.ram[i + 2] = value % 10;
+                    self.ram[a0] = value / 100;
+                    self.ram[a1] = (value / 10) % 10;
+                    self.ram[a2] = value % 10;
                 }
                 0x55 => {
                     for idx in 0..=x {
