@@ -423,3 +423,6 @@ impl Chip8 {
         self.execute(opcode)
     }
 }
+
+#[cfg(test)]
+mod tests;
