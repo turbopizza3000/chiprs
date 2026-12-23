@@ -300,9 +300,9 @@ impl Chip8 {
             0xA => self.i = opcode.nnn,
             0xB => {
                 if self.quirks.jumping {
-                    self.pc = (self.v[x] as u16 + opcode.nnn) as usize;
+                    self.pc = (self.v[x] as usize + opcode.nnn as usize) & 0xFFF;
                 } else {
-                    self.pc = (self.v[0x0] as u16 + opcode.nnn) as usize;
+                    self.pc = (self.v[0x0] as usize + opcode.nnn as usize) & 0xFFF;
                 }
             }
             0xC => {
