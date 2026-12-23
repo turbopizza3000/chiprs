@@ -27,11 +27,19 @@ fn main() {
     let bytes = std::fs::read(&path).expect("failed to read ROM");
     chip.load_rom(&bytes).expect("failed to load ROM");
 
+    let mut halted = false;
+
     while display.is_open() {
         display.update_keys(&mut chip.keys);
 
-        for _ in 0..10 {
-            chip.step();
+        if !halted {
+            for _ in 0..10 {
+                if let Err(e) = chip.step() {
+                    eprintln!("emulator error: {e}");
+                    halted = true;
+                    break;
+                }
+            }
         }
 
         if let Some(a) = &audio {

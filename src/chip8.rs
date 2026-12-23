@@ -27,6 +27,18 @@ const FONT: [u8; 80] = [
     0xF0, 0x80, 0xF0, 0x80, 0x80, //F
 ];
 
+#[derive(Debug, thiserror::Error)]
+pub enum EmuError {
+    #[error("unknown opcode {raw:#06x} at pc={pc:#05x}")]
+    UnknownOpcode { raw: u16, pc: usize },
+    #[error("stack overflow")]
+    StackOverflow,
+    #[error("stack underflow")]
+    StackUnderflow,
+    #[error("address {addr:#06x} out of bounds")]
+    OutOfBounds { addr: usize },
+}
+
 pub struct Quirks {
     pub vf_reset: bool,
     pub increment_i: bool,
@@ -86,22 +98,45 @@ impl Chip8 {
         chip
     }
 
-    fn push(&mut self, val: u16) {
+    fn check_addr(&self, address: usize) -> Result<usize, EmuError> {
+        if address < RAM_SIZE {
+            Ok(address)
+        } else {
+            Err(EmuError::OutOfBounds { addr: address })
+        }
+    }
+
+    fn unknown(&self, opcode: &Opcode) -> EmuError {
+        EmuError::UnknownOpcode {
+            raw: opcode.raw,
+            pc: self.pc - 2,
+        }
+    }
+
+    fn push(&mut self, val: u16) -> Result<(), EmuError> {
+        if self.sp >= STACK_SIZE {
+            return Err(EmuError::StackOverflow);
+        }
         self.stack[self.sp] = val;
         self.sp += 1;
+        Ok(())
     }
 
-    fn pop(&mut self) -> u16 {
+    fn pop(&mut self) -> Result<u16, EmuError> {
+        if self.sp == 0 {
+            return Err(EmuError::StackUnderflow);
+        }
         self.sp -= 1;
-        self.stack[self.sp]
+        Ok(self.stack[self.sp])
     }
 
-    fn fetch(&mut self) -> u16 {
-        let high = (self.ram[self.pc] as u16) << 8;
-        let low = self.ram[self.pc + 1] as u16;
+    fn fetch(&mut self) -> Result<u16, EmuError> {
+        let high = self.check_addr(self.pc)?;
+        let low = self.check_addr(self.pc + 1)?;
+        let raw = (self.ram[high] as u16) << 8 | self.ram[low] as u16;
         self.pc += 2;
 
-        high | low
+        Ok(raw)
     }
 
     fn decode(raw: u16) -> Opcode {
@@ -127,7 +162,11 @@ impl Chip8 {
         Ok(())
     }
 
-    fn draw(&mut self, x: usize, y: usize, n: usize) {
+    fn draw(&mut self, x: usize, y: usize, n: usize) -> Result<(), EmuError> {
+        if n > 0 {
+            self.check_addr(self.i as usize + n - 1)?;
+        }
+
         let vx = self.v[x] as usize % SCREEN_WIDTH;
         let vy = self.v[y] as usize % SCREEN_HEIGHT;
 
@@ -142,7 +181,8 @@ impl Chip8 {
                 py %= SCREEN_HEIGHT;
             }
 
-            let sprite_byte = self.ram[self.i as usize + row];
+            let addr = self.check_addr(self.i as usize + row)?;
+            let sprite_byte = self.ram[addr];
 
             for col in 0..8 {
                 let mut px = vx + col;
@@ -164,26 +204,23 @@ impl Chip8 {
         }
 
         self.draw_flag = true;
+        Ok(())
     }
 
-    fn execute(&mut self, opcode: Opcode) {
+    fn execute(&mut self, opcode: Opcode) -> Result<(), EmuError> {
         let x = opcode.x as usize;
         match opcode.op {
-            0x0 => match opcode.n {
-                0x0 => {
+            0x0 => match opcode.nnn {
+                0x0E0 => {
                     self.screen = [false; SCREEN_WIDTH * SCREEN_HEIGHT];
                     self.draw_flag = true;
                 }
-                0xE => self.pc = self.pop() as usize,
-                _ => panic!(
-                    "unknown opcode {:#06x} at pc={:#05x}",
-                    opcode.raw,
-                    self.pc - 2
-                ),
+                0x0EE => self.pc = self.pop()? as usize,
+                _ => return Err(self.unknown(&opcode)),
             },
             0x1 => self.pc = opcode.nnn as usize,
             0x2 => {
-                self.push(self.pc as u16);
+                self.push(self.pc as u16)?;
                 self.pc = opcode.nnn as usize;
             }
             0x3 => {
@@ -257,11 +294,7 @@ impl Chip8 {
                     self.v[x] = val << 1;
                     self.v[0xF] = (val >> 7) & 1;
                 }
-                _ => panic!(
-                    "unknown opcode {:#06x} at pc={:#05x}",
-                    opcode.raw,
-                    self.pc - 2
-                ),
+                _ => return Err(self.unknown(&opcode)),
             },
             0x9 => {
                 if self.v[x] != self.v[opcode.y as usize] {
@@ -271,9 +304,9 @@ impl Chip8 {
             0xA => self.i = opcode.nnn,
             0xB => {
                 if self.quirks.jumping {
-                    self.pc = (self.v[x] as u16 + opcode.nnn) as usize;
+                    self.pc = (self.v[x] as usize + opcode.nnn as usize) & 0xFFF;
                 } else {
-                    self.pc = (self.v[0x0] as u16 + opcode.nnn) as usize;
+                    self.pc = (self.v[0x0] as usize + opcode.nnn as usize) & 0xFFF;
                 }
             }
             0xC => {
@@ -283,10 +316,10 @@ impl Chip8 {
             0xD => {
                 if self.quirks.display_wait && !self.vblank {
                     self.pc -= 2;
-                    return;
+                    return Ok(());
                 }
 
-                self.draw(x, opcode.y as usize, opcode.n as usize);
+                self.draw(x, opcode.y as usize, opcode.n as usize)?;
                 self.vblank = false;
             }
             0xE => match opcode.nn {
@@ -302,11 +335,7 @@ impl Chip8 {
                         self.pc += 2;
                     }
                 }
-                _ => panic!(
-                    "unknown opcode {:#06x} at pc={:#05x}",
-                    opcode.raw,
-                    self.pc - 2
-                ),
+                _ => return Err(self.unknown(&opcode)),
             },
             0xF => match opcode.nn {
                 0x07 => {
@@ -327,7 +356,7 @@ impl Chip8 {
                 },
                 0x15 => self.delay_timer = self.v[x],
                 0x18 => self.sound_timer = self.v[x],
-                0x1E => self.i += self.v[x] as u16,
+                0x1E => self.i = self.i.wrapping_add(self.v[x] as u16),
                 0x29 => {
                     let digit = (self.v[x] & 0xF) as u16;
                     self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
@@ -335,41 +364,44 @@ impl Chip8 {
                 0x33 => {
                     let value = self.v[x];
                     let i = self.i as usize;
+                    let a0 = self.check_addr(i)?;
+                    let a1 = self.check_addr(i + 1)?;
+                    let a2 = self.check_addr(i + 2)?;
 
-                    self.ram[i] = value / 100;
-                    self.ram[i + 1] = (value / 10) % 10;
-                    self.ram[i + 2] = value % 10;
+                    self.ram[a0] = value / 100;
+                    self.ram[a1] = (value / 10) % 10;
+                    self.ram[a2] = value % 10;
                 }
                 0x55 => {
+                    self.check_addr(self.i as usize + x)?;
+
                     for idx in 0..=x {
-                        self.ram[self.i as usize + idx] = self.v[idx];
+                        let a = self.check_addr(self.i as usize + idx)?;
+                        self.ram[a] = self.v[idx];
                     }
 
                     if self.quirks.increment_i {
-                        self.i += x as u16 + 1;
+                        self.i = self.i.wrapping_add(x as u16 + 1);
                     }
                 }
                 0x65 => {
+                    self.check_addr(self.i as usize + x)?;
+
                     for idx in 0..=x {
-                        self.v[idx] = self.ram[self.i as usize + idx];
+                        let a = self.check_addr(self.i as usize + idx)?;
+                        self.v[idx] = self.ram[a];
                     }
 
                     if self.quirks.increment_i {
-                        self.i += x as u16 + 1;
+                        self.i = self.i.wrapping_add(x as u16 + 1);
                     }
                 }
-                _ => panic!(
-                    "unknown opcode {:#06x} at pc={:#05x}",
-                    opcode.raw,
-                    self.pc - 2
-                ),
+                _ => return Err(self.unknown(&opcode)),
             },
-            _ => panic!(
-                "unknown opcode {:#06x} at pc={:#05x}",
-                opcode.raw,
-                self.pc - 2
-            ),
+            _ => return Err(self.unknown(&opcode)),
         }
+
+        Ok(())
     }
 
     pub fn tick_timers(&mut self) {
@@ -384,10 +416,10 @@ impl Chip8 {
         self.vblank = true;
     }
 
-    pub fn step(&mut self) {
-        let raw: u16 = self.fetch();
+    pub fn step(&mut self) -> Result<(), EmuError> {
+        let raw: u16 = self.fetch()?;
         let opcode = Self::decode(raw);
 
-        self.execute(opcode);
+        self.execute(opcode)
     }
 }
