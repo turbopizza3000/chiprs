@@ -369,6 +369,8 @@ impl Chip8 {
                     self.ram[a2] = value % 10;
                 }
                 0x55 => {
+                    self.check_addr(self.i as usize + x)?;
+
                     for idx in 0..=x {
                         let a = self.check_addr(self.i as usize + idx)?;
                         self.ram[a] = self.v[idx];
@@ -379,6 +381,8 @@ impl Chip8 {
                     }
                 }
                 0x65 => {
+                    self.check_addr(self.i as usize + x)?;
+
                     for idx in 0..=x {
                         let a = self.check_addr(self.i as usize + idx)?;
                         self.v[idx] = self.ram[a];
