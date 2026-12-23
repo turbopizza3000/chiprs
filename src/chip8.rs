@@ -352,7 +352,7 @@ impl Chip8 {
                 },
                 0x15 => self.delay_timer = self.v[x],
                 0x18 => self.sound_timer = self.v[x],
-                0x1E => self.i += self.v[x] as u16,
+                0x1E => self.i = self.i.wrapping_add(self.v[x] as u16),
                 0x29 => {
                     let digit = (self.v[x] & 0xF) as u16;
                     self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
