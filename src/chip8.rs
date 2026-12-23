@@ -162,7 +162,7 @@ impl Chip8 {
         Ok(())
     }
 
-    fn draw(&mut self, x: usize, y: usize, n: usize) {
+    fn draw(&mut self, x: usize, y: usize, n: usize) -> Result<(), EmuError> {
         let vx = self.v[x] as usize % SCREEN_WIDTH;
         let vy = self.v[y] as usize % SCREEN_HEIGHT;
 
@@ -177,7 +177,8 @@ impl Chip8 {
                 py %= SCREEN_HEIGHT;
             }
 
-            let sprite_byte = self.ram[self.i as usize + row];
+            let addr = self.check_addr(self.i as usize + row)?;
+            let sprite_byte = self.ram[addr];
 
             for col in 0..8 {
                 let mut px = vx + col;
@@ -199,6 +200,7 @@ impl Chip8 {
         }
 
         self.draw_flag = true;
+        Ok(())
     }
 
     fn execute(&mut self, opcode: Opcode) -> Result<(), EmuError> {
@@ -313,7 +315,7 @@ impl Chip8 {
                     return Ok(());
                 }
 
-                self.draw(x, opcode.y as usize, opcode.n as usize);
+                self.draw(x, opcode.y as usize, opcode.n as usize)?;
                 self.vblank = false;
             }
             0xE => match opcode.nn {
