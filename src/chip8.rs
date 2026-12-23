@@ -370,7 +370,8 @@ impl Chip8 {
                 }
                 0x55 => {
                     for idx in 0..=x {
-                        self.ram[self.i as usize + idx] = self.v[idx];
+                        let a = self.check_addr(self.i as usize + idx)?;
+                        self.ram[a] = self.v[idx];
                     }
 
                     if self.quirks.increment_i {
@@ -379,7 +380,8 @@ impl Chip8 {
                 }
                 0x65 => {
                     for idx in 0..=x {
-                        self.v[idx] = self.ram[self.i as usize + idx];
+                        let a = self.check_addr(self.i as usize + idx)?;
+                        self.v[idx] = self.ram[a];
                     }
 
                     if self.quirks.increment_i {
