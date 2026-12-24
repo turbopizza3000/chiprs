@@ -16,13 +16,7 @@ impl Chip8 {
             0x8 => self.op_8xxx(&opcode)?,
             0x9 => self.skip_if(self.v[x] != self.v[y]),
             0xA => self.i = opcode.nnn,
-            0xB => {
-                if self.quirks.jumping {
-                    self.pc = (self.v[x] as usize + opcode.nnn as usize) & 0xFFF;
-                } else {
-                    self.pc = (self.v[0x0] as usize + opcode.nnn as usize) & 0xFFF;
-                }
-            }
+            0xB => self.op_bnnn(&opcode)?,
             0xC => {
                 let random: u8 = rand::random();
                 self.v[x] = random & opcode.nn;
@@ -62,6 +56,14 @@ impl Chip8 {
         if condition {
             self.pc += 2;
         }
+    }
+
+    fn op_bnnn(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
+        let x = opcode.x as usize;
+        let reg = if self.quirks.jumping { x } else { 0 };
+        self.pc = (self.v[reg] as usize + opcode.nnn as usize) & 0xFFF;
+
+        Ok(())
     }
 
     fn op_2nnn(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
