@@ -7,14 +7,7 @@ mod chip8;
 mod graphics;
 
 fn main() {
-    let quirks = Quirks {
-        vf_reset: true,
-        increment_i: true,
-        display_wait: true,
-        clipping: true,
-        shifting: false,
-        jumping: false,
-    };
+    let quirks = Quirks::vip();
 
     let mut chip = Chip8::new(quirks);
     let mut display = Display::new().unwrap();
