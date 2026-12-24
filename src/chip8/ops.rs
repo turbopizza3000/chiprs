@@ -5,14 +5,7 @@ impl Chip8 {
         let y = opcode.y as usize;
         let x = opcode.x as usize;
         match opcode.op {
-            0x0 => match opcode.nnn {
-                0x0E0 => {
-                    self.screen = [false; SCREEN_WIDTH * SCREEN_HEIGHT];
-                    self.draw_flag = true;
-                }
-                0x0EE => self.pc = self.pop()? as usize,
-                _ => return Err(self.unknown(&opcode)),
-            },
+            0x0 => self.op_00xx(&opcode)?,
             0x1 => self.pc = opcode.nnn as usize,
             0x2 => {
                 self.push(self.pc as u16)?;
@@ -72,6 +65,19 @@ impl Chip8 {
         if condition {
             self.pc += 2;
         }
+    }
+
+    fn op_00xx(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
+        match opcode.nnn {
+            0x0E0 => {
+                self.screen = [false; SCREEN_WIDTH * SCREEN_HEIGHT];
+                self.draw_flag = true;
+            }
+            0x0EE => self.pc = self.pop()? as usize,
+            _ => return Err(self.unknown(opcode)),
+        }
+
+        Ok(())
     }
 
     fn op_fxxx(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
