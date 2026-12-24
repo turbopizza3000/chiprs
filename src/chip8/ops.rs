@@ -19,21 +19,7 @@ impl Chip8 {
             0xB => self.op_bnnn(&opcode)?,
             0xC => self.op_cxnn(&opcode)?,
             0xD => self.op_dxyn(&opcode)?,
-            0xE => match opcode.nn {
-                0x9E => {
-                    let key = (self.v[x] & 0xF) as usize;
-                    if self.keys[key] {
-                        self.pc += 2;
-                    }
-                }
-                0xA1 => {
-                    let key = (self.v[x] & 0xF) as usize;
-                    if !self.keys[key] {
-                        self.pc += 2;
-                    }
-                }
-                _ => return Err(self.unknown(&opcode)),
-            },
+            0xE => self.op_exxx(&opcode)?,
             0xF => self.op_fxxx(&opcode)?,
             _ => return Err(self.unknown(&opcode)),
         }
@@ -45,6 +31,23 @@ impl Chip8 {
         if condition {
             self.pc += 2;
         }
+    }
+
+    fn op_exxx(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
+        let x = opcode.x as usize;
+        match opcode.nn {
+            0x9E => {
+                let key = (self.v[x] & 0xF) as usize;
+                self.skip_if(self.keys[key]);
+            }
+            0xA1 => {
+                let key = (self.v[x] & 0xF) as usize;
+                self.skip_if(!self.keys[key])
+            }
+            _ => return Err(self.unknown(opcode)),
+        }
+
+        Ok(())
     }
 
     fn op_dxyn(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
