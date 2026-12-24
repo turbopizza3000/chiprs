@@ -7,10 +7,7 @@ impl Chip8 {
         match opcode.op {
             0x0 => self.op_00xx(&opcode)?,
             0x1 => self.pc = opcode.nnn as usize,
-            0x2 => {
-                self.push(self.pc as u16)?;
-                self.pc = opcode.nnn as usize;
-            }
+            0x2 => self.op_2nnn(&opcode)?,
             0x3 => self.skip_if(self.v[x] == opcode.nn),
             0x4 => self.skip_if(self.v[x] != opcode.nn),
             0x5 => self.skip_if(self.v[x] == self.v[y]),
@@ -65,6 +62,13 @@ impl Chip8 {
         if condition {
             self.pc += 2;
         }
+    }
+
+    fn op_2nnn(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
+        self.push(self.pc as u16)?;
+        self.pc = opcode.nnn as usize;
+
+        Ok(())
     }
 
     fn op_00xx(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
