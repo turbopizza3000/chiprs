@@ -77,68 +77,75 @@ impl Chip8 {
                 }
                 _ => return Err(self.unknown(&opcode)),
             },
-            0xF => match opcode.nn {
-                0x07 => {
-                    self.v[x] = self.delay_timer;
-                }
-                0x0A => match self.wait_key {
-                    None => {
-                        self.wait_key = self.keys.iter().position(|&d| d).map(|k| k as u8);
-                        self.pc -= 2;
-                    }
-                    Some(k) if self.keys[k as usize] => {
-                        self.pc -= 2;
-                    }
-                    Some(k) => {
-                        self.v[x] = k;
-                        self.wait_key = None;
-                    }
-                },
-                0x15 => self.delay_timer = self.v[x],
-                0x18 => self.sound_timer = self.v[x],
-                0x1E => self.i = self.i.wrapping_add(self.v[x] as u16),
-                0x29 => {
-                    let digit = (self.v[x] & 0xF) as u16;
-                    self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
-                }
-                0x33 => {
-                    let value = self.v[x];
-                    let i = self.i as usize;
-                    let a0 = self.check_addr(i)?;
-                    let a1 = self.check_addr(i + 1)?;
-                    let a2 = self.check_addr(i + 2)?;
-
-                    self.ram[a0] = value / 100;
-                    self.ram[a1] = (value / 10) % 10;
-                    self.ram[a2] = value % 10;
-                }
-                0x55 => {
-                    self.check_addr(self.i as usize + x)?;
-
-                    for idx in 0..=x {
-                        let a = self.check_addr(self.i as usize + idx)?;
-                        self.ram[a] = self.v[idx];
-                    }
-
-                    if self.quirks.increment_i {
-                        self.i = self.i.wrapping_add(x as u16 + 1);
-                    }
-                }
-                0x65 => {
-                    self.check_addr(self.i as usize + x)?;
-
-                    for idx in 0..=x {
-                        let a = self.check_addr(self.i as usize + idx)?;
-                        self.v[idx] = self.ram[a];
-                    }
-
-                    if self.quirks.increment_i {
-                        self.i = self.i.wrapping_add(x as u16 + 1);
-                    }
-                }
-                _ => return Err(self.unknown(&opcode)),
-            },
+            0xF => self.op_fxxx(&opcode)?,
             _ => return Err(self.unknown(&opcode)),
+        }
+
+        Ok(())
+    }
+
+    fn op_fxxx(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
+        let x = opcode.x as usize;
+        match opcode.nn {
+            0x07 => {
+                self.v[x] = self.delay_timer;
+            }
+            0x0A => match self.wait_key {
+                None => {
+                    self.wait_key = self.keys.iter().position(|&d| d).map(|k| k as u8);
+                    self.pc -= 2;
+                }
+                Some(k) if self.keys[k as usize] => {
+                    self.pc -= 2;
+                }
+                Some(k) => {
+                    self.v[x] = k;
+                    self.wait_key = None;
+                }
+            },
+            0x15 => self.delay_timer = self.v[x],
+            0x18 => self.sound_timer = self.v[x],
+            0x1E => self.i = self.i.wrapping_add(self.v[x] as u16),
+            0x29 => {
+                let digit = (self.v[x] & 0xF) as u16;
+                self.i = FONT_START as u16 + digit * FONT_SIZE as u16;
+            }
+            0x33 => {
+                let value = self.v[x];
+                let i = self.i as usize;
+                let a0 = self.check_addr(i)?;
+                let a1 = self.check_addr(i + 1)?;
+                let a2 = self.check_addr(i + 2)?;
+
+                self.ram[a0] = value / 100;
+                self.ram[a1] = (value / 10) % 10;
+                self.ram[a2] = value % 10;
+            }
+            0x55 => {
+                self.check_addr(self.i as usize + x)?;
+
+                for idx in 0..=x {
+                    let a = self.check_addr(self.i as usize + idx)?;
+                    self.ram[a] = self.v[idx];
+                }
+
+                if self.quirks.increment_i {
+                    self.i = self.i.wrapping_add(x as u16 + 1);
+                }
+            }
+            0x65 => {
+                self.check_addr(self.i as usize + x)?;
+
+                for idx in 0..=x {
+                    let a = self.check_addr(self.i as usize + idx)?;
+                    self.v[idx] = self.ram[a];
+                }
+
+                if self.quirks.increment_i {
+                    self.i = self.i.wrapping_add(x as u16 + 1);
+                }
+            }
+            _ => return Err(self.unknown(opcode)),
         }
 
         Ok(())
