@@ -17,19 +17,8 @@ impl Chip8 {
             0x9 => self.skip_if(self.v[x] != self.v[y]),
             0xA => self.i = opcode.nnn,
             0xB => self.op_bnnn(&opcode)?,
-            0xC => {
-                let random: u8 = rand::random();
-                self.v[x] = random & opcode.nn;
-            }
-            0xD => {
-                if self.quirks.display_wait && !self.vblank {
-                    self.pc -= 2;
-                    return Ok(());
-                }
-
-                self.draw(x, y, opcode.n as usize)?;
-                self.vblank = false;
-            }
+            0xC => self.op_cxnn(&opcode)?,
+            0xD => self.op_dxyn(&opcode)?,
             0xE => match opcode.nn {
                 0x9E => {
                     let key = (self.v[x] & 0xF) as usize;
@@ -56,6 +45,29 @@ impl Chip8 {
         if condition {
             self.pc += 2;
         }
+    }
+
+    fn op_dxyn(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
+        let x = opcode.x as usize;
+        let y = opcode.y as usize;
+
+        if self.quirks.display_wait && !self.vblank {
+            self.pc -= 2;
+            return Ok(());
+        }
+
+        self.draw(x, y, opcode.n as usize)?;
+        self.vblank = false;
+
+        Ok(())
+    }
+
+    fn op_cxnn(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
+        let x = opcode.x as usize;
+        let random: u8 = rand::random();
+        self.v[x] = random & opcode.nn;
+
+        Ok(())
     }
 
     fn op_bnnn(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
