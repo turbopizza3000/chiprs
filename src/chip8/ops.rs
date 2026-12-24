@@ -18,29 +18,13 @@ impl Chip8 {
                 self.push(self.pc as u16)?;
                 self.pc = opcode.nnn as usize;
             }
-            0x3 => {
-                if self.v[x] == opcode.nn {
-                    self.pc += 2;
-                }
-            }
-            0x4 => {
-                if self.v[x] != opcode.nn {
-                    self.pc += 2;
-                }
-            }
-            0x5 => {
-                if self.v[x] == self.v[y] {
-                    self.pc += 2;
-                }
-            }
+            0x3 => self.skip_if(self.v[x] == opcode.nn),
+            0x4 => self.skip_if(self.v[x] != opcode.nn),
+            0x5 => self.skip_if(self.v[x] == self.v[y]),
             0x6 => self.v[x] = opcode.nn,
             0x7 => self.v[x] = self.v[x].wrapping_add(opcode.nn),
             0x8 => self.op_8xxx(&opcode)?,
-            0x9 => {
-                if self.v[x] != self.v[y] {
-                    self.pc += 2;
-                }
-            }
+            0x9 => self.skip_if(self.v[x] != self.v[y]),
             0xA => self.i = opcode.nnn,
             0xB => {
                 if self.quirks.jumping {
@@ -82,6 +66,12 @@ impl Chip8 {
         }
 
         Ok(())
+    }
+
+    fn skip_if(&mut self, condition: bool) {
+        if condition {
+            self.pc += 2;
+        }
     }
 
     fn op_fxxx(&mut self, opcode: &Opcode) -> Result<(), EmuError> {
