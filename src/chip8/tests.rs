@@ -124,13 +124,17 @@ fn fx0a_waits_for_press_and_release() {
     //no key down: instruction repeats
     c.step().unwrap();
     assert_eq!(c.pc, 0x200);
+    assert_eq!(c.v[3], 0);
 
     //key pressed: still waiting for release
     c.keys[5] = true;
     c.step().unwrap();
     assert_eq!(c.pc, 0x200);
+    assert_eq!(c.v[3], 0);
+
     c.step().unwrap();
     assert_eq!(c.pc, 0x200);
+    assert_eq!(c.v[3], 0);
 
     //key released: instruction completes
     c.keys[5] = false;
