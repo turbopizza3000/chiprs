@@ -208,6 +208,7 @@ impl Chip8 {
     }
 
     fn execute(&mut self, opcode: Opcode) -> Result<(), EmuError> {
+        let y = opcode.y as usize;
         let x = opcode.x as usize;
         match opcode.op {
             0x0 => match opcode.nnn {
@@ -234,40 +235,40 @@ impl Chip8 {
                 }
             }
             0x5 => {
-                if self.v[x] == self.v[opcode.y as usize] {
+                if self.v[x] == self.v[y] {
                     self.pc += 2;
                 }
             }
             0x6 => self.v[x] = opcode.nn,
             0x7 => self.v[x] = self.v[x].wrapping_add(opcode.nn),
             0x8 => match opcode.n {
-                0x0 => self.v[x] = self.v[opcode.y as usize],
+                0x0 => self.v[x] = self.v[y],
                 0x1 => {
-                    self.v[x] |= self.v[opcode.y as usize];
+                    self.v[x] |= self.v[y];
                     if self.quirks.vf_reset {
                         self.v[0xF] = 0
                     }
                 }
                 0x2 => {
-                    self.v[x] &= self.v[opcode.y as usize];
+                    self.v[x] &= self.v[y];
                     if self.quirks.vf_reset {
                         self.v[0xF] = 0
                     }
                 }
                 0x3 => {
-                    self.v[x] ^= self.v[opcode.y as usize];
+                    self.v[x] ^= self.v[y];
                     if self.quirks.vf_reset {
                         self.v[0xF] = 0
                     }
                 }
                 0x4 => {
-                    let (sum, carry) = self.v[x].overflowing_add(self.v[opcode.y as usize]);
+                    let (sum, carry) = self.v[x].overflowing_add(self.v[y]);
 
                     self.v[x] = sum;
                     self.v[0xF] = carry as u8;
                 }
                 0x5 => {
-                    let (diff, borrow) = self.v[x].overflowing_sub(self.v[opcode.y as usize]);
+                    let (diff, borrow) = self.v[x].overflowing_sub(self.v[y]);
                     self.v[x] = diff;
                     self.v[0xF] = !borrow as u8;
                 }
@@ -275,13 +276,13 @@ impl Chip8 {
                     let val = if self.quirks.shifting {
                         self.v[x]
                     } else {
-                        self.v[opcode.y as usize]
+                        self.v[y]
                     };
                     self.v[x] = val >> 1;
                     self.v[0xF] = val & 1;
                 }
                 0x7 => {
-                    let (diff, borrow) = self.v[opcode.y as usize].overflowing_sub(self.v[x]);
+                    let (diff, borrow) = self.v[y].overflowing_sub(self.v[x]);
                     self.v[x] = diff;
                     self.v[0xF] = !borrow as u8;
                 }
@@ -289,7 +290,7 @@ impl Chip8 {
                     let val = if self.quirks.shifting {
                         self.v[x]
                     } else {
-                        self.v[opcode.y as usize]
+                        self.v[y]
                     };
                     self.v[x] = val << 1;
                     self.v[0xF] = (val >> 7) & 1;
@@ -297,7 +298,7 @@ impl Chip8 {
                 _ => return Err(self.unknown(&opcode)),
             },
             0x9 => {
-                if self.v[x] != self.v[opcode.y as usize] {
+                if self.v[x] != self.v[y] {
                     self.pc += 2;
                 }
             }
@@ -319,7 +320,7 @@ impl Chip8 {
                     return Ok(());
                 }
 
-                self.draw(x, opcode.y as usize, opcode.n as usize)?;
+                self.draw(x, y, opcode.n as usize)?;
                 self.vblank = false;
             }
             0xE => match opcode.nn {
