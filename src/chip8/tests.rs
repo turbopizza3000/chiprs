@@ -142,3 +142,20 @@ fn fx0a_waits_for_press_and_release() {
     assert_eq!(c.v[3], 5);
     assert_eq!(c.pc, 0x202);
 }
+
+#[test]
+fn skip_ops_reject_nonzero_n() {
+    let mut c = chip();
+    c.load_rom(&0x5121u16.to_be_bytes()).unwrap(); //5XY1 is not a valid opcode
+    assert!(matches!(
+        c.step(),
+        Err(EmuError::UnknownOpcode { raw: 0x5121, .. })
+    ));
+
+    let mut c = chip();
+    c.load_rom(&0x9121u16.to_be_bytes()).unwrap(); //9XY1
+    assert!(matches!(
+        c.step(),
+        Err(EmuError::UnknownOpcode { raw: 0x9121, .. })
+    ));
+}
