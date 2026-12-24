@@ -1,7 +1,7 @@
-pub const FONT_START: usize = 0x050;
-pub const FONT_SIZE: usize = 5; //bytes per glyph
+pub(super) const FONT_START: usize = 0x050;
+pub(super) const FONT_SIZE: usize = 5; //bytes per glyph
 
-pub const FONT: [u8; 80] = [
+pub(super) const FONT: [u8; 80] = [
     0xF0, 0x90, 0x90, 0x90, 0xF0, //0
     0x20, 0x60, 0x20, 0x20, 0x70, //1
     0xF0, 0x10, 0xF0, 0x80, 0xF0, //2
