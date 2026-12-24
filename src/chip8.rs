@@ -7,18 +7,11 @@ const STACK_SIZE: usize = 16;
 
 mod error;
 mod font;
+mod quirks;
 
 pub use error::EmuError;
 use font::{FONT, FONT_SIZE, FONT_START};
-
-pub struct Quirks {
-    pub vf_reset: bool,
-    pub increment_i: bool,
-    pub display_wait: bool,
-    pub clipping: bool,
-    pub shifting: bool,
-    pub jumping: bool,
-}
+pub use quirks::Quirks;
 
 pub struct Chip8 {
     ram: [u8; RAM_SIZE],
