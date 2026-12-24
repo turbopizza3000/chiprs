@@ -88,3 +88,53 @@ fn ret_with_empty_stack_errors() {
     c.load_rom(&0x00EEu16.to_be_bytes()).unwrap();
     assert!(matches!(c.step(), Err(EmuError::StackUnderflow)));
 }
+
+#[test]
+fn fx55_out_of_bounds_writes_nothing() {
+    let mut c = chip();
+    c.i = 4095;
+    c.v[0] = 0xAA;
+    c.v[1] = 0xBB;
+    c.load_rom(&0xF155u16.to_be_bytes()).unwrap(); //store V0..=V1 at I
+
+    assert!(matches!(
+        c.step(),
+        Err(EmuError::OutOfBounds { addr: 4096 })
+    ));
+    assert_eq!(c.ram[4095], 0);
+    assert_eq!(c.i, 4095);
+}
+
+#[test]
+fn call_depth_overflow_errors() {
+    let mut c = chip();
+    c.load_rom(&0x2200u16.to_be_bytes()).unwrap(); //CALL 0x200: calls itself forever
+
+    for _ in 0..STACK_SIZE {
+        c.step().unwrap();
+    }
+    assert!(matches!(c.step(), Err(EmuError::StackOverflow)));
+}
+
+#[test]
+fn fx0a_waits_for_press_and_release() {
+    let mut c = chip();
+    c.load_rom(&0xF30Au16.to_be_bytes()).unwrap(); //V3 = wait for key
+
+    //no key down: instruction repeats
+    c.step().unwrap();
+    assert_eq!(c.pc, 0x200);
+
+    //key pressed: still waiting for release
+    c.keys[5] = true;
+    c.step().unwrap();
+    assert_eq!(c.pc, 0x200);
+    c.step().unwrap();
+    assert_eq!(c.pc, 0x200);
+
+    //key released: instruction completes
+    c.keys[5] = false;
+    c.step().unwrap();
+    assert_eq!(c.v[3], 5);
+    assert_eq!(c.pc, 0x202);
+}
