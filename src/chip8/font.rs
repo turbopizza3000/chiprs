@@ -1,6 +1,9 @@
+/// Where the font is stored in RAM. FX29 points I at `FONT_START + digit * FONT_SIZE`.
 pub(super) const FONT_START: usize = 0x050;
 pub(super) const FONT_SIZE: usize = 5; //bytes per glyph
 
+/// Built-in hex digit sprites (0-F). Each glyph is 5 bytes tall; only the top
+/// 4 bits of each byte are used.
 pub(super) const FONT: [u8; 80] = [
     0xF0, 0x90, 0x90, 0x90, 0xF0, //0
     0x20, 0x60, 0x20, 0x20, 0x70, //1
