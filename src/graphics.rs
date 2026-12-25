@@ -67,7 +67,8 @@ impl Display {
         }
     }
 
-    /// Rebuilds the pixel buffer from the CHIP-8 screen. Does not touch the window
+    /// Rebuilds the pixel buffer from the CHIP-8 screen, then pushes it to the
+    /// window with `update_with_buffer`, which also processes window events.
     pub fn render(&mut self, screen: &[bool]) {
         for (pixel, &on) in self.buffer.iter_mut().zip(screen) {
             *pixel = if on { ON_COLOR } else { OFF_COLOR };
