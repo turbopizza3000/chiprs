@@ -5,6 +5,7 @@ use crate::graphics::Display;
 
 mod audio;
 mod chip8;
+mod cli;
 mod graphics;
 
 fn main() {
