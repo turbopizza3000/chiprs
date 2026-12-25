@@ -1,3 +1,4 @@
+//! CHIP-8 emulator frontend: window, input, sound and the main loop.
 use crate::audio::Audio;
 use crate::chip8::{Chip8, Quirks};
 use crate::graphics::Display;
@@ -25,6 +26,8 @@ fn main() {
     while display.is_open() {
         display.update_keys(&mut chip.keys);
 
+        // Run roughly 600 instructions per second (10 per 60 Hz frame).
+        // On an error, halt the CPU but keep the window open.
         if !halted {
             for _ in 0..10 {
                 if let Err(e) = chip.step() {
@@ -35,17 +38,21 @@ fn main() {
             }
         }
 
+        // Beep while the sound timer is running. Checked before the tick so a timer of 1 still sounds for a frame.
         if let Some(a) = &audio {
             a.set_beeping(chip.sound_timer > 0);
         }
 
+        // Timers tick once per frame (60 Hz).
         chip.tick_timers();
 
+        // Rebuild the buffer only when the screen changed
         if chip.draw_flag {
             display.render(&chip.screen);
             chip.draw_flag = false;
         }
 
+        // Present every frame so the window stays responsive.
         display.present();
     }
 }

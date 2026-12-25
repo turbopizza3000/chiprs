@@ -1,8 +1,13 @@
+/// Total addressable RAM in bytes.
 const RAM_SIZE: usize = 4096;
+/// Screen size in pixels.
 pub const SCREEN_HEIGHT: usize = 32;
 pub const SCREEN_WIDTH: usize = 64;
+/// Number of general-purpose registers (V0..=VF).
 const NUM_REG: usize = 16;
+/// Number of keys on the hex keypad (0x0..=0xF).
 const NUM_KEYS: usize = 16;
+/// Maximum call depth.
 const STACK_SIZE: usize = 16;
 
 mod error;
@@ -17,17 +22,27 @@ pub use quirks::Quirks;
 pub struct Chip8 {
     ram: [u8; RAM_SIZE],
     stack: [u16; STACK_SIZE],
+    /// Program counter. Already advanced past the current instruction while it executes.
     pc: usize,
+    /// Stack pointer: number of return addresses currently on the stack.
     sp: usize,
+    /// Index register, used as a memory address by DXYN, FX33, FX55 and FX65.
     i: u16,
+    /// General-purpose registers. VF doubles as the flag register.
     v: [u8; NUM_REG],
+    /// One bool per pixel, row-major. `true` means the pixel is on.
     pub screen: [bool; SCREEN_HEIGHT * SCREEN_WIDTH],
     delay_timer: u8,
+    /// Counts down at 60 Hz; the frontend should beep while it is above zero.
     pub sound_timer: u8,
+    /// Current state of the hex keypad. Set by the frontend.
     pub keys: [bool; NUM_KEYS],
+    /// Set whenever the screen changes; the frontend clears it after redrawing.
     pub draw_flag: bool,
     quirks: Quirks,
+    /// Set by `tick_timers`; DXYN waits for it when `display_wait` is on.
     vblank: bool,
+    /// Key captured by FX0A while waiting for it to be released.
     wait_key: Option<u8>,
 }
 
@@ -64,6 +79,7 @@ impl Chip8 {
         chip
     }
 
+    /// Returns `address` if it is inside RAM, otherwise `EmuError::OutOfBounds`.
     fn check_addr(&self, address: usize) -> Result<usize, EmuError> {
         if address < RAM_SIZE {
             Ok(address)
@@ -72,6 +88,7 @@ impl Chip8 {
         }
     }
 
+    /// Builds an `UnknownOpcode` error. `pc` has already advanced, so subtract 2.
     fn unknown(&self, opcode: &Opcode) -> EmuError {
         EmuError::UnknownOpcode {
             raw: opcode.raw,
@@ -96,6 +113,7 @@ impl Chip8 {
         Ok(self.stack[self.sp])
     }
 
+    /// Reads the next two bytes (big-endian) and advances `pc` by 2.
     fn fetch(&mut self) -> Result<u16, EmuError> {
         let high = self.check_addr(self.pc)?;
         let low = self.check_addr(self.pc + 1)?;
@@ -105,6 +123,8 @@ impl Chip8 {
         Ok(raw)
     }
 
+    /// Splits a raw opcode into its nibbles and fields:
+    /// `op` (top nibble), `x`, `y`, `n` (low nibble), `nn` (low byte), `nnn` (low 12 bits).
     fn decode(raw: u16) -> Opcode {
         Opcode {
             raw,
@@ -117,6 +137,8 @@ impl Chip8 {
         }
     }
 
+    /// Copies a ROM into RAM at 0x200 and points `pc` at it.
+    /// Fails if the ROM does not fit.
     pub fn load_rom(&mut self, bytes: &[u8]) -> Result<(), String> {
         if bytes.len() > RAM_SIZE - 0x200 {
             return Err("ROM too large".to_string());
@@ -128,11 +150,15 @@ impl Chip8 {
         Ok(())
     }
 
+    /// DXYN: XORs an 8-pixel-wide, `n`-row sprite from memory at `I` onto the screen.
+    /// VF is set to 1 if any pixel was turned off (collision).
     fn draw(&mut self, x: usize, y: usize, n: usize) -> Result<(), EmuError> {
         if n > 0 {
             self.check_addr(self.i as usize + n - 1)?;
         }
 
+        // The starting position always wraps; only the rest of the sprite is
+        // affected by the clipping quirk.
         let vx = self.v[x] as usize % SCREEN_WIDTH;
         let vy = self.v[y] as usize % SCREEN_HEIGHT;
 
@@ -140,6 +166,8 @@ impl Chip8 {
 
         for row in 0..n {
             let mut py = vy + row;
+
+            // Clipping on: stop at the edge. Off: wrap around to the other side.
             if py >= SCREEN_HEIGHT {
                 if self.quirks.clipping {
                     break;
@@ -173,6 +201,7 @@ impl Chip8 {
         Ok(())
     }
 
+    /// Counts both timers down by one. Call this at 60 Hz, independent of CPU speed.
     pub fn tick_timers(&mut self) {
         if self.delay_timer > 0 {
             self.delay_timer -= 1;
@@ -182,9 +211,11 @@ impl Chip8 {
             self.sound_timer -= 1;
         }
 
+        // Opens the gate for one DXYN when display_wait is on.
         self.vblank = true;
     }
 
+    /// Fetches, decodes and executes one instruction.
     pub fn step(&mut self) -> Result<(), EmuError> {
         let raw: u16 = self.fetch()?;
         let opcode = Self::decode(raw);
