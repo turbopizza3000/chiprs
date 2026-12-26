@@ -1,6 +1,9 @@
 //! CHIP-8 emulator frontend: window, input, sound and the main loop.
+use clap::Parser;
+
 use crate::audio::Audio;
-use crate::chip8::{Chip8, Quirks};
+use crate::chip8::Chip8;
+use crate::cli::Cli;
 use crate::graphics::Display;
 
 mod audio;
@@ -9,28 +12,36 @@ mod cli;
 mod graphics;
 
 fn main() {
-    let quirks = Quirks::vip();
+    let cli = Cli::parse();
+
+    let quirks = cli.quirks();
+    let path = &cli.rom;
+    let steps_per_frame = cli.steps_per_frame();
+
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("failed to read {}: {e}", path.display());
+            return;
+        }
+    };
 
     let mut chip = Chip8::new(quirks);
-    let mut display = Display::new().unwrap();
+    if let Err(e) = chip.load_rom(&bytes) {
+        eprintln!("failed to load ROM: {e}");
+        return;
+    }
+
+    let mut display = Display::new().expect("failed to create window");
     let audio = Audio::new();
-
-    let path = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "rom/ibm_logo.ch8".to_string());
-
-    let bytes = std::fs::read(&path).expect("failed to read ROM");
-    chip.load_rom(&bytes).expect("failed to load ROM");
-
     let mut halted = false;
 
     while display.is_open() {
         display.update_keys(&mut chip.keys);
 
-        // Run roughly 600 instructions per second (10 per 60 Hz frame).
         // On an error, halt the CPU but keep the window open.
         if !halted {
-            for _ in 0..10 {
+            for _ in 0..steps_per_frame {
                 if let Err(e) = chip.step() {
                     eprintln!("emulator error: {e}");
                     halted = true;
