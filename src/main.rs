@@ -12,11 +12,13 @@ mod cli;
 mod graphics;
 
 fn main() {
+    /// The main loop runs at this many frames per second (also the timer rate).
+    const FPS: u32 = 60;
+
     let cli = Cli::parse();
 
     let quirks = cli.quirks();
     let path = &cli.rom;
-    let steps_per_frame = cli.steps_per_frame();
 
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
@@ -36,12 +38,20 @@ fn main() {
     let audio = Audio::new();
     let mut halted = false;
 
+    let ips = cli.ips();
+    let mut budget: u32 = 0; // instructions owed, carried between frames
+
     while display.is_open() {
         display.update_keys(&mut chip.keys);
 
+        // Add this frame's share, run the whole instructions, keep the remainder.
+        budget += ips;
+        let steps = budget / FPS;
+        budget %= FPS;
+
         // On an error, halt the CPU but keep the window open.
         if !halted {
-            for _ in 0..steps_per_frame {
+            for _ in 0..steps {
                 if let Err(e) = chip.step() {
                     eprintln!("emulator error: {e}");
                     halted = true;

@@ -29,10 +29,6 @@ impl Cli {
         }
     }
 
-    pub fn steps_per_frame(&self) -> u32 {
-        (self.ips / 60).max(1)
-    }
-
     pub fn ips(&self) -> u32 {
         self.ips
     }
