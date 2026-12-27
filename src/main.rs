@@ -1,35 +1,58 @@
 //! CHIP-8 emulator frontend: window, input, sound and the main loop.
+use clap::Parser;
+use std::process::ExitCode;
+
 use crate::audio::Audio;
-use crate::chip8::{Chip8, Quirks};
+use crate::chip8::Chip8;
+use crate::cli::Cli;
 use crate::graphics::Display;
 
 mod audio;
 mod chip8;
+mod cli;
 mod graphics;
 
-fn main() {
-    let quirks = Quirks::vip();
+fn main() -> ExitCode {
+    /// The main loop runs at this many frames per second (also the timer rate).
+    const FPS: u32 = 60;
+
+    let cli = Cli::parse();
+
+    let quirks = cli.quirks();
+    let path = &cli.rom;
+
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("failed to read {}: {e}", path.display());
+            return ExitCode::FAILURE;
+        }
+    };
 
     let mut chip = Chip8::new(quirks);
-    let mut display = Display::new().unwrap();
+    if let Err(e) = chip.load_rom(&bytes) {
+        eprintln!("failed to load ROM: {e}");
+        return ExitCode::FAILURE;
+    }
+
+    let mut display = Display::new().expect("failed to create window");
     let audio = Audio::new();
-
-    let path = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "rom/ibm_logo.ch8".to_string());
-
-    let bytes = std::fs::read(&path).expect("failed to read ROM");
-    chip.load_rom(&bytes).expect("failed to load ROM");
-
     let mut halted = false;
+
+    let ips = cli.ips();
+    let mut budget: u32 = 0; // instructions owed, carried between frames
 
     while display.is_open() {
         display.update_keys(&mut chip.keys);
 
-        // Run roughly 600 instructions per second (10 per 60 Hz frame).
+        // Add this frame's share, run the whole instructions, keep the remainder.
+        budget += ips;
+        let steps = budget / FPS;
+        budget %= FPS;
+
         // On an error, halt the CPU but keep the window open.
         if !halted {
-            for _ in 0..10 {
+            for _ in 0..steps {
                 if let Err(e) = chip.step() {
                     eprintln!("emulator error: {e}");
                     halted = true;
@@ -55,4 +78,6 @@ fn main() {
         // Present every frame so the window stays responsive.
         display.present();
     }
+
+    ExitCode::SUCCESS
 }

@@ -67,6 +67,7 @@ impl Display {
         }
     }
 
+    //TODO: make render only fill the buffer
     /// Rebuilds the pixel buffer from the CHIP-8 screen, then pushes it to the
     /// window with `update_with_buffer`, which also processes window events.
     pub fn render(&mut self, screen: &[bool]) {
