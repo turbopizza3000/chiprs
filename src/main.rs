@@ -1,5 +1,6 @@
 //! CHIP-8 emulator frontend: window, input, sound and the main loop.
 use clap::Parser;
+use std::process::ExitCode;
 
 use crate::audio::Audio;
 use crate::chip8::Chip8;
@@ -11,7 +12,7 @@ mod chip8;
 mod cli;
 mod graphics;
 
-fn main() {
+fn main() -> ExitCode {
     /// The main loop runs at this many frames per second (also the timer rate).
     const FPS: u32 = 60;
 
@@ -24,14 +25,14 @@ fn main() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("failed to read {}: {e}", path.display());
-            return;
+            return ExitCode::FAILURE;
         }
     };
 
     let mut chip = Chip8::new(quirks);
     if let Err(e) = chip.load_rom(&bytes) {
         eprintln!("failed to load ROM: {e}");
-        return;
+        return ExitCode::FAILURE;
     }
 
     let mut display = Display::new().expect("failed to create window");
@@ -77,4 +78,6 @@ fn main() {
         // Present every frame so the window stays responsive.
         display.present();
     }
+
+    ExitCode::SUCCESS
 }
