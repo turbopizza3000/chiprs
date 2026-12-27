@@ -2,6 +2,10 @@ use crate::chip8::Quirks;
 use clap::{Parser, ValueEnum};
 use std::path::PathBuf;
 
+/// Highest accepted `--ips`. At 60 frames per second this is about 1,666
+/// instructions per frame, so input and window events are still handled promptly.
+pub const MAX_IPS: u32 = 100_000;
+
 #[derive(ValueEnum, Clone)]
 enum Preset {
     Vip,
@@ -17,7 +21,11 @@ pub struct Cli {
     #[arg(long, value_enum, default_value_t = Preset::Vip)]
     preset: Preset,
     /// CPU speed in instructions per second
-    #[arg(long, default_value_t = 600)]
+    #[arg(
+        long,
+        default_value_t = 600,
+        value_parser = clap::value_parser!(u32).range(1..=i64::from(MAX_IPS))
+    )]
     ips: u32,
 }
 
