@@ -2,6 +2,9 @@
 name = "chiprs"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
+description = "A CHIP-8 emulator written in Rust"
+repository = "https://github.com/turbopizza3000/chiprs"
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }

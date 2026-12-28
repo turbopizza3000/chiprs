@@ -13,7 +13,7 @@ enum Preset {
 }
 
 #[derive(Parser)]
-#[command(version)]
+#[command(version, about)]
 pub struct Cli {
     /// Path to the ROM file
     pub rom: PathBuf,
