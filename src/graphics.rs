@@ -49,6 +49,14 @@ impl Display {
         )?;
         window.set_target_fps(60);
 
+        #[cfg(target_os = "windows")]
+        {
+            use std::str::FromStr;
+            if let Ok(icon) = minifb::Icon::from_str("assets/icon.ico") {
+                window.set_icon(icon);
+            }
+        }
+
         Ok(Self {
             window,
             buffer: vec![OFF_COLOR; SCREEN_WIDTH * SCREEN_HEIGHT],
