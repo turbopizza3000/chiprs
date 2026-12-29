@@ -1,6 +1,7 @@
 # chiprs
 
 [![CI](https://github.com/turbopizza3000/chiprs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/turbopizza3000/chiprs/actions/workflows/ci.yml)
+![Release](https://img.shields.io/github/v/release/turbopizza3000/chiprs)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Rust](https://img.shields.io/badge/rust-stable-orange.svg)
 
