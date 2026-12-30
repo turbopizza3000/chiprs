@@ -292,3 +292,130 @@ fn sprite_wraps_at_right_edge_when_clipping_off() {
     assert!(c.screen[62] && c.screen[63]);
     assert!(c.screen[0] && c.screen[1]); // wrapped to the left edge
 }
+
+#[test]
+fn skip_if_equal_skips_the_next_instruction() {
+    let mut c = chip();
+    // V0=5; skip next if V0 == 5 (V1 stays 0); V2=1. Three instructions run.
+    run_steps(&mut c, &[0x6005, 0x3005, 0x6101, 0x6201], 3);
+    assert_eq!(c.v[1], 0);
+    assert_eq!(c.v[2], 1);
+}
+
+#[test]
+fn skip_if_equal_does_nothing_when_not_equal() {
+    let mut c = chip();
+    run_steps(&mut c, &[0x6005, 0x3006, 0x6101], 3);
+    assert_eq!(c.v[1], 1);
+}
+
+#[test]
+fn call_and_return_restore_the_program_counter() {
+    let mut c = chip();
+    // 0x200: call 0x204 | 0x202: jump 0x208 | 0x204: V0=7 | 0x206: return | 0x208: V1=1
+    run_steps(&mut c, &[0x2204, 0x1208, 0x6007, 0x00EE, 0x6101], 5);
+    assert_eq!(c.v[0], 7);
+    assert_eq!(c.v[1], 1);
+    assert_eq!(c.pc, 0x20A);
+    assert_eq!(c.sp, 0);
+}
+
+#[test]
+fn reverse_sub_sets_not_borrow_flag() {
+    let mut c = chip();
+    run(&mut c, &[0x6003, 0x6105, 0x8017]); // V0 = V1 - V0 = 2, no borrow
+    assert_eq!(c.v[0], 2);
+    assert_eq!(c.v[0xF], 1);
+
+    let mut c = chip();
+    run(&mut c, &[0x6005, 0x6103, 0x8017]); // 3 - 5 borrows
+    assert_eq!(c.v[0], 254);
+    assert_eq!(c.v[0xF], 0);
+}
+
+#[test]
+fn bcd_edge_values() {
+    for (value, digits) in [
+        (0u8, [0, 0, 0]),
+        (7, [0, 0, 7]),
+        (100, [1, 0, 0]),
+        (255, [2, 5, 5]),
+    ] {
+        let mut c = chip();
+        c.i = 0x300;
+        c.v[0] = value;
+        run(&mut c, &[0xF033]);
+        assert_eq!(&c.ram[0x300..0x303], &digits);
+    }
+}
+
+#[test]
+fn add_to_i_wraps_instead_of_overflowing() {
+    let mut c = chip();
+    c.i = 0xFFFF;
+    run(&mut c, &[0x6001, 0xF01E]); // V0 = 1, I += V0
+    assert_eq!(c.i, 0);
+}
+
+#[test]
+fn font_glyph_address_for_a_digit() {
+    let mut c = chip();
+    run(&mut c, &[0x600A, 0xF029]); // V0 = 0xA, I = glyph for A
+    assert_eq!(c.i as usize, FONT_START + 0xA * FONT_SIZE);
+}
+
+#[test]
+fn key_skip_instructions() {
+    let mut c = chip();
+    c.keys[5] = true;
+    // V0=5; skip if key V0 pressed (skips V1=1); V2=1
+    run_steps(&mut c, &[0x6005, 0xE09E, 0x6101, 0x6201], 3);
+    assert_eq!(c.v[1], 0);
+    assert_eq!(c.v[2], 1);
+
+    let mut c = chip(); // key 5 not pressed
+    // V0=5; skip if key V0 NOT pressed (skips V1=1); V2=1
+    run_steps(&mut c, &[0x6005, 0xE0A1, 0x6101, 0x6201], 3);
+    assert_eq!(c.v[1], 0);
+    assert_eq!(c.v[2], 1);
+}
+
+#[test]
+fn timers_count_down_once_per_tick() {
+    let mut c = chip();
+    run(&mut c, &[0x6005, 0xF015]); // delay timer = 5
+    c.tick_timers();
+    load(&mut c, &[0xF107]); // V1 = delay timer
+    c.step().unwrap();
+    assert_eq!(c.v[1], 4);
+}
+
+#[test]
+fn unknown_opcode_reports_raw_value_and_address() {
+    let mut c = chip();
+    load(&mut c, &[0x8009]);
+    assert!(matches!(
+        c.step(),
+        Err(EmuError::UnknownOpcode {
+            raw: 0x8009,
+            pc: 0x200
+        })
+    ));
+}
+
+#[test]
+fn fetch_past_end_of_ram_is_an_error() {
+    let mut c = chip();
+    c.pc = 0xFFF; // the second byte of the instruction would be at 0x1000
+    assert!(matches!(
+        c.step(),
+        Err(EmuError::OutOfBounds { addr: 0x1000 })
+    ));
+}
+
+#[test]
+fn load_rom_rejects_oversized_roms() {
+    let mut c = chip();
+    assert!(c.load_rom(&vec![0; 4096 - 0x200]).is_ok());
+    assert!(c.load_rom(&vec![0; 4096 - 0x200 + 1]).is_err());
+}
