@@ -1,22 +1,36 @@
 use super::*;
 
-fn chip() -> Chip8 {
-    Chip8::new(Quirks {
+fn quirks() -> Quirks {
+    Quirks {
         vf_reset: true,
         increment_i: true,
-        display_wait: false,
+        display_wait: false, // off so DXYN doesn't wait for vblank
         clipping: true,
         shifting: false,
         jumping: false,
-    })
+    }
 }
 
-fn run(c: &mut Chip8, program: &[u16]) {
+fn chip() -> Chip8 {
+    Chip8::new(quirks())
+}
+
+fn load(c: &mut Chip8, program: &[u16]) {
     let bytes: Vec<u8> = program.iter().flat_map(|op| op.to_be_bytes()).collect();
     c.load_rom(&bytes).unwrap();
-    for _ in 0..program.len() {
+}
+
+/// Loads the program and executes exactly `steps` instructions.
+fn run_steps(c: &mut Chip8, program: &[u16], steps: usize) {
+    load(c, program);
+    for _ in 0..steps {
         c.step().unwrap();
     }
+}
+
+/// Executes one instruction per program word (no jumps or skips).
+fn run(c: &mut Chip8, program: &[u16]) {
+    run_steps(c, program, program.len());
 }
 
 #[test]
