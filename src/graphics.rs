@@ -34,6 +34,27 @@ const KEY_MAP: [(Key, usize); 16] = [
     (Key::V, 0xF),
 ];
 
+#[cfg(target_os = "windows")]
+fn set_window_icon(window: &mut Window) {
+    use std::os::windows::ffi::OsStrExt;
+
+    let Some(path) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.join("assets").join("icon.ico")))
+    else {
+        return;
+    };
+
+    if !path.is_file() {
+        eprintln!("window icon not found at {}", path.display());
+        return;
+    }
+
+    // NUL-terminated UTF-16. `wide` must stay alive until set_icon returns.
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    window.set_icon(minifb::Icon::Path(wide.as_ptr()));
+}
+
 impl Display {
     pub fn new() -> Result<Self, minifb::Error> {
         let mut window = Window::new(
@@ -48,6 +69,9 @@ impl Display {
             },
         )?;
         window.set_target_fps(60);
+
+        #[cfg(target_os = "windows")]
+        set_window_icon(&mut window);
 
         Ok(Self {
             window,
