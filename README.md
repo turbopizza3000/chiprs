@@ -23,6 +23,19 @@ scalable window.
 - Passes the [Timendus test suite](https://github.com/Timendus/chip8-test-suite)
   (corax+, flags, quirks, keypad and beep)
 
+## Download
+
+Windows builds are on the
+[Releases page](https://github.com/turbopizza3000/chiprs/releases). Unzip the
+archive, keep the `assets/` folder next to `chiprs.exe`, and run it from a
+terminal with the path to a ROM:
+
+```
+chiprs.exe path\to\game.ch8
+```
+
+On other platforms, build from source (below).
+
 ## Build and run
 
 You need a recent stable [Rust toolchain](https://rustup.rs).
@@ -38,6 +51,10 @@ Debian or Ubuntu:
 sudo apt-get install libasound2-dev libxkbcommon-dev libwayland-dev \
   libx11-dev libxcursor-dev libxrandr-dev libxi-dev
 ```
+
+The window icon is loaded from `assets/icon.ico` next to the executable. When
+running with `cargo run`, the default icon is shown unless you copy `assets/`
+next to the binary in `target/`.
 
 ## Usage
 
@@ -113,6 +130,9 @@ cargo run --release -- rom/beep.ch8
 ## Project layout
 
 ```
+build.rs           embeds the application icon (Windows)
+assets/
+  icon.ico         application and window icon
 src/
   main.rs          command-line handling and the main loop
   cli.rs           command-line arguments
@@ -132,11 +152,12 @@ writes `keys`, and calls `step` and `tick_timers` (60 Hz).
 
 ## Credits
 
-Demo GIFs show these games, which are not included in this repo:
+Demo GIFs show these games, which are not included in this repo. Author
+credits come from [this ROM list](https://hackaday.io/project/164830/log/165344):
 
-- Pong by *Paul Vervalin*
-- Breakout by *Carmelo Cortez*
-- Space Invaders by *David Winter*
+- Pong by Paul Vervalin
+- Breakout by Carmelo Cortez
+- Space Invaders by David Winter
 
 Test ROMs from [Timendus/chip8-test-suite](https://github.com/Timendus/chip8-test-suite) (GPL-3.0).
 
