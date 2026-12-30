@@ -251,3 +251,44 @@ fn bnnn_jumps_with_vx_under_jumping_quirk() {
     run(&mut c, &[0x6320, 0xB300]); // V3 = 0x20, x = 3, V0 stays 0
     assert_eq!(c.pc, 0x320);
 }
+
+#[test]
+fn display_wait_blocks_draw_until_tick() {
+    let mut c = Chip8::new(Quirks {
+        display_wait: true,
+        ..quirks()
+    });
+    c.i = 0x300;
+    c.ram[0x300] = 0x80;
+    load(&mut c, &[0xD011]);
+
+    c.step().unwrap();
+    assert!(!c.screen[0]); // nothing drawn yet
+    assert_eq!(c.pc, 0x200); // the instruction will run again
+
+    c.tick_timers(); // vblank
+    c.step().unwrap();
+    assert!(c.screen[0]);
+    assert_eq!(c.pc, 0x202);
+}
+
+#[test]
+fn sprite_clips_at_right_edge_when_clipping_on() {
+    let mut c = chip();
+    c.ram[0x300] = 0xFF;
+    run(&mut c, &[0x603E, 0x6100, 0xA300, 0xD011]); // x = 62, y = 0
+    assert!(c.screen[62] && c.screen[63]);
+    assert!(!c.screen[0] && !c.screen[1]); // nothing wrapped
+}
+
+#[test]
+fn sprite_wraps_at_right_edge_when_clipping_off() {
+    let mut c = Chip8::new(Quirks {
+        clipping: false,
+        ..quirks()
+    });
+    c.ram[0x300] = 0xFF;
+    run(&mut c, &[0x603E, 0x6100, 0xA300, 0xD011]);
+    assert!(c.screen[62] && c.screen[63]);
+    assert!(c.screen[0] && c.screen[1]); // wrapped to the left edge
+}
