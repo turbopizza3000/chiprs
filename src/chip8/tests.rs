@@ -173,3 +173,81 @@ fn skip_ops_reject_nonzero_n() {
         Err(EmuError::UnknownOpcode { raw: 0x9121, .. })
     ));
 }
+
+#[test]
+fn shift_right_copies_vy_by_default() {
+    let mut c = chip(); // shifting: false (VIP)
+    run(&mut c, &[0x60FF, 0x6105, 0x8016]); // V0=255, V1=5, V0 = V1 >> 1
+    assert_eq!(c.v[0], 2);
+    assert_eq!(c.v[0xF], 1);
+}
+
+#[test]
+fn shift_right_in_place_with_shifting_quirk() {
+    let mut c = Chip8::new(Quirks {
+        shifting: true,
+        ..quirks()
+    });
+    run(&mut c, &[0x6005, 0x61FF, 0x8016]); // V0=5, V1=255; Vy must be ignored
+    assert_eq!(c.v[0], 2); // would be 0x7F if Vy were used
+    assert_eq!(c.v[0xF], 1);
+}
+
+#[test]
+fn shift_left_sets_vf_to_the_bit_shifted_out() {
+    let mut c = chip();
+    run(&mut c, &[0x6181, 0x801E]); // V1=0x81, V0 = V1 << 1
+    assert_eq!(c.v[0], 0x02);
+    assert_eq!(c.v[0xF], 1);
+}
+
+#[test]
+fn logic_ops_reset_vf_when_quirk_on() {
+    let mut c = chip();
+    run(&mut c, &[0x6F01, 0x600F, 0x61F0, 0x8011]); // VF=1, V0 |= V1
+    assert_eq!(c.v[0], 0xFF);
+    assert_eq!(c.v[0xF], 0);
+}
+
+#[test]
+fn logic_ops_keep_vf_when_quirk_off() {
+    let mut c = Chip8::new(Quirks {
+        vf_reset: false,
+        ..quirks()
+    });
+    run(&mut c, &[0x6F01, 0x600F, 0x61F0, 0x8011]);
+    assert_eq!(c.v[0xF], 1);
+}
+
+#[test]
+fn store_registers_increments_i_only_with_quirk() {
+    let mut c = chip();
+    c.i = 0x300;
+    run(&mut c, &[0xF255]); // store V0..=V2
+    assert_eq!(c.i, 0x303); // x + 1 added (VIP)
+
+    let mut c = Chip8::new(Quirks {
+        increment_i: false,
+        ..quirks()
+    });
+    c.i = 0x300;
+    run(&mut c, &[0xF255]);
+    assert_eq!(c.i, 0x300);
+}
+
+#[test]
+fn bnnn_jumps_with_v0_by_default() {
+    let mut c = chip();
+    run(&mut c, &[0x6010, 0xB300]); // V0 = 0x10, jump to 0x300 + V0
+    assert_eq!(c.pc, 0x310);
+}
+
+#[test]
+fn bnnn_jumps_with_vx_under_jumping_quirk() {
+    let mut c = Chip8::new(Quirks {
+        jumping: true,
+        ..quirks()
+    });
+    run(&mut c, &[0x6320, 0xB300]); // V3 = 0x20, x = 3, V0 stays 0
+    assert_eq!(c.pc, 0x320);
+}
