@@ -84,7 +84,7 @@ impl Display {
         self.window.is_key_down(Key::P)
     }
 
-    /// Returns true if the reset key R is down.
+    /// Returns true if the reset key F1 is down.
     pub fn reset_key_held(&self) -> bool {
         self.window.is_key_down(Key::F1)
     }
