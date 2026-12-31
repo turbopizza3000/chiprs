@@ -27,6 +27,9 @@ pub struct Cli {
         value_parser = clap::value_parser!(u32).range(1..=i64::from(MAX_IPS))
     )]
     ips: u32,
+    /// Starts the emulator paused
+    #[arg(short, long)]
+    paused: bool,
 }
 
 impl Cli {
@@ -39,5 +42,9 @@ impl Cli {
 
     pub fn ips(&self) -> u32 {
         self.ips
+    }
+
+    pub fn paused(&self) -> bool {
+        self.paused
     }
 }

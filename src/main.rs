@@ -38,36 +38,61 @@ fn main() -> ExitCode {
     let mut display = Display::new().expect("failed to create window");
     let audio = Audio::new();
     let mut halted = false;
+    let mut paused = cli.paused();
+    let mut pause_key_held = false;
+    let mut reset_key_held = false;
 
     let ips = cli.ips();
     let mut budget: u32 = 0; // instructions owed, carried between frames
 
     while display.is_open() {
-        display.update_keys(&mut chip.keys);
+        let pause_key_down = display.pause_key_held();
+        if pause_key_down && !pause_key_held {
+            paused = !paused;
+        }
+        pause_key_held = pause_key_down;
 
-        // Add this frame's share, run the whole instructions, keep the remainder.
-        budget += ips;
-        let steps = budget / FPS;
-        budget %= FPS;
+        let reset_key_down = display.reset_key_held();
+        if reset_key_down && !reset_key_held {
+            chip.reset();
+            halted = false;
+            budget = 0;
 
-        // On an error, halt the CPU but keep the window open.
-        if !halted {
-            for _ in 0..steps {
-                if let Err(e) = chip.step() {
-                    eprintln!("emulator error: {e}");
-                    halted = true;
-                    break;
-                }
+            if let Some(a) = &audio {
+                a.set_beeping(false);
             }
         }
+        reset_key_held = reset_key_down;
 
-        // Beep while the sound timer is running. Checked before the tick so a timer of 1 still sounds for a frame.
-        if let Some(a) = &audio {
-            a.set_beeping(chip.sound_timer > 0);
+        display.update_keys(&mut chip.keys);
+
+        if !paused {
+            // Add this frame's share, run the whole instructions, keep the remainder.
+            budget += ips;
+            let steps = budget / FPS;
+            budget %= FPS;
+
+            // On an error, halt the CPU but keep the window open.
+            if !halted {
+                for _ in 0..steps {
+                    if let Err(e) = chip.step() {
+                        eprintln!("emulator error: {e}");
+                        halted = true;
+                        break;
+                    }
+                }
+            }
+
+            // Beep while the sound timer is running. Checked before the tick so a timer of 1 still sounds for a frame.
+            if let Some(a) = &audio {
+                a.set_beeping(chip.sound_timer > 0);
+            }
+
+            // Timers tick once per frame (60 Hz).
+            chip.tick_timers();
+        } else if let Some(a) = &audio {
+            a.set_beeping(false);
         }
-
-        // Timers tick once per frame (60 Hz).
-        chip.tick_timers();
 
         // Rebuild the buffer only when the screen changed
         if chip.draw_flag {

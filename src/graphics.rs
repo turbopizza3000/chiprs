@@ -79,6 +79,16 @@ impl Display {
         })
     }
 
+    /// Returns true if the key P is down
+    pub fn pause_key_held(&self) -> bool {
+        self.window.is_key_down(Key::P)
+    }
+
+    /// Returns true if the reset key F1 is down.
+    pub fn reset_key_held(&self) -> bool {
+        self.window.is_key_down(Key::F1)
+    }
+
     /// Open while the window exists and Escape has not been pressed.
     pub fn is_open(&self) -> bool {
         self.window.is_open() && !self.window.is_key_down(Key::Escape)

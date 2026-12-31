@@ -21,6 +21,7 @@ pub use quirks::Quirks;
 
 pub struct Chip8 {
     ram: [u8; RAM_SIZE],
+    rom: Vec<u8>,
     stack: [u16; STACK_SIZE],
     /// Program counter. Already advanced past the current instruction while it executes.
     pc: usize,
@@ -60,6 +61,7 @@ impl Chip8 {
     pub fn new(quirks: Quirks) -> Self {
         let mut chip = Chip8 {
             ram: [0; RAM_SIZE],
+            rom: Vec::new(),
             stack: [0; STACK_SIZE],
             pc: 0x200,
             sp: 0,
@@ -144,10 +146,32 @@ impl Chip8 {
             return Err("ROM too large".to_string());
         }
 
+        self.rom.clear();
+        self.rom.extend_from_slice(bytes);
         self.ram[0x200..0x200 + bytes.len()].copy_from_slice(bytes);
         self.pc = 0x200;
 
         Ok(())
+    }
+
+    /// Restores the initial machine state and reloads the most recently loaded ROM.
+    pub fn reset(&mut self) {
+        self.ram = [0; RAM_SIZE];
+        self.ram[FONT_START..FONT_START + FONT.len()].copy_from_slice(&FONT);
+        self.ram[0x200..0x200 + self.rom.len()].copy_from_slice(&self.rom);
+
+        self.stack = [0; STACK_SIZE];
+        self.pc = 0x200;
+        self.sp = 0;
+        self.i = 0;
+        self.v = [0; NUM_REG];
+        self.screen = [false; SCREEN_HEIGHT * SCREEN_WIDTH];
+        self.delay_timer = 0;
+        self.sound_timer = 0;
+        self.keys = [false; NUM_KEYS];
+        self.draw_flag = true;
+        self.vblank = false;
+        self.wait_key = None;
     }
 
     /// DXYN: XORs an 8-pixel-wide, `n`-row sprite from memory at `I` onto the screen.

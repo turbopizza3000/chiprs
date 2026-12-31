@@ -59,19 +59,21 @@ next to the binary in `target/`.
 ## Usage
 
 ```
-chiprs <ROM> [--preset <vip|modern>] [--ips <N>]
+chiprs <ROM> [--preset <vip|modern>] [--ips <N>] [--paused]
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--preset` | `vip` | Quirk preset (see below) |
 | `--ips` | `600` | CPU speed in instructions per second (1 to 100000) |
+| `--paused` | `false` | Start the emulator paused |
 
 Examples:
 
 ```
 cargo run --release -- rom/game.ch8
 cargo run --release -- rom/game.ch8 --preset modern --ips 900
+cargo run --release -- rom/game.ch8 --paused
 cargo run --release -- --help
 ```
 
@@ -90,7 +92,7 @@ A S D F         7 8 9 E
 Z X C V         A 0 B F
 ```
 
-Press `Esc` to quit.
+Press `P` to pause or resume. Press `F1` to reset the emulator. Press `Esc` to quit.
 
 ## Quirk presets
 
