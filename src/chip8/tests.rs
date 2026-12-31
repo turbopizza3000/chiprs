@@ -224,6 +224,13 @@ fn reset_restores_initial_state_and_reloads_rom() {
     let mut c = chip();
     c.load_rom(&0x600Au16.to_be_bytes()).unwrap();
     c.step().unwrap();
+
+    // Dirty RAM: overwrite a ROM byte, and write one outside the ROM and font.
+    c.ram[0x200] = 0xFF;
+    c.ram[0x300] = 0xAA;
+    // Dirty the font too, so reset has to reload it.
+    c.ram[FONT_START] = 0x00;
+
     c.i = 0x300;
     c.screen[0] = true;
     c.delay_timer = 12;
@@ -232,6 +239,7 @@ fn reset_restores_initial_state_and_reloads_rom() {
     c.stack[0] = 0x222;
     c.sp = 1;
     c.draw_flag = false;
+    c.vblank = true;
 
     c.reset();
 
@@ -245,8 +253,15 @@ fn reset_restores_initial_state_and_reloads_rom() {
     assert_eq!(c.stack, [0; STACK_SIZE]);
     assert_eq!(c.sp, 0);
     assert!(c.draw_flag);
+    assert!(!c.vblank);
     assert!(c.wait_key.is_none());
+
+    // ROM restored (the overwritten byte is back).
     assert_eq!(&c.ram[0x200..0x202], &0x600Au16.to_be_bytes());
+    // Memory outside the ROM and font is cleared.
+    assert_eq!(c.ram[0x300], 0);
+    // Font reloaded.
+    assert_eq!(&c.ram[FONT_START..FONT_START + FONT.len()], &FONT);
 }
 
 #[test]
