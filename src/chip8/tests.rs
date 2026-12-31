@@ -220,6 +220,36 @@ fn logic_ops_keep_vf_when_quirk_off() {
 }
 
 #[test]
+fn reset_restores_initial_state_and_reloads_rom() {
+    let mut c = chip();
+    c.load_rom(&0x600Au16.to_be_bytes()).unwrap();
+    c.step().unwrap();
+    c.i = 0x300;
+    c.screen[0] = true;
+    c.delay_timer = 12;
+    c.sound_timer = 7;
+    c.keys[5] = true;
+    c.stack[0] = 0x222;
+    c.sp = 1;
+    c.draw_flag = false;
+
+    c.reset();
+
+    assert_eq!(c.pc, 0x200);
+    assert_eq!(c.i, 0);
+    assert_eq!(c.v, [0; NUM_REG]);
+    assert_eq!(c.screen, [false; SCREEN_HEIGHT * SCREEN_WIDTH]);
+    assert_eq!(c.delay_timer, 0);
+    assert_eq!(c.sound_timer, 0);
+    assert_eq!(c.keys, [false; NUM_KEYS]);
+    assert_eq!(c.stack, [0; STACK_SIZE]);
+    assert_eq!(c.sp, 0);
+    assert!(c.draw_flag);
+    assert!(c.wait_key.is_none());
+    assert_eq!(&c.ram[0x200..0x202], &0x600Au16.to_be_bytes());
+}
+
+#[test]
 fn store_registers_increments_i_only_with_quirk() {
     let mut c = chip();
     c.i = 0x300;

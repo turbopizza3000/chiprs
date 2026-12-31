@@ -92,7 +92,7 @@ A S D F         7 8 9 E
 Z X C V         A 0 B F
 ```
 
-Press `P` to pause or resume. Press `Esc` to quit.
+Press `P` to pause or resume. Press `F1` to reset the emulator. Press `Esc` to quit.
 
 ## Quirk presets
 

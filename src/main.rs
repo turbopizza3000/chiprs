@@ -40,6 +40,7 @@ fn main() -> ExitCode {
     let mut halted = false;
     let mut paused = cli.paused();
     let mut pause_key_held = false;
+    let mut reset_key_held = false;
 
     let ips = cli.ips();
     let mut budget: u32 = 0; // instructions owed, carried between frames
@@ -50,6 +51,18 @@ fn main() -> ExitCode {
             paused = !paused;
         }
         pause_key_held = pause_key_down;
+
+        let reset_key_down = display.reset_key_held();
+        if reset_key_down && !reset_key_held {
+            chip.reset();
+            halted = false;
+            budget = 0;
+
+            if let Some(a) = &audio {
+                a.set_beeping(false);
+            }
+        }
+        reset_key_held = reset_key_down;
 
         display.update_keys(&mut chip.keys);
 
