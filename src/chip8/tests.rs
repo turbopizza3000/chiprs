@@ -236,6 +236,7 @@ fn reset_restores_initial_state_and_reloads_rom() {
     c.delay_timer = 12;
     c.sound_timer = 7;
     c.keys[5] = true;
+    c.wait_key = Some(5);
     c.stack[0] = 0x222;
     c.sp = 1;
     c.draw_flag = false;
