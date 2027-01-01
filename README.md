@@ -66,7 +66,7 @@ chiprs <ROM> [--preset <vip|modern>] [--ips <N>] [--paused]
 |------|---------|-------------|
 | `--preset` | `vip` | Quirk preset (see below) |
 | `--ips` | `600` | CPU speed in instructions per second (1 to 100000) |
-| `--paused` | `false` | Start the emulator paused |
+| `-p`, `--paused` | `false` | Start the emulator paused |
 
 Examples:
 
@@ -112,10 +112,19 @@ may need `vip`.
 ## Testing
 
 Unit tests cover the arithmetic flags, memory opcodes, drawing, the stack and
-the key wait:
+the key wait. Headless ROM tests also verify the IBM logo, corax+ and flags
+test ROMs against checked-in display snapshots:
 
 ```
 cargo test
+```
+
+To regenerate the ROM snapshots after an intentional emulator change:
+
+```
+$env:UPDATE_SNAPSHOTS=1
+cargo test rom_tests
+Remove-Item Env:UPDATE_SNAPSHOTS
 ```
 
 The [Timendus test ROMs](https://github.com/Timendus/chip8-test-suite) report
@@ -147,6 +156,12 @@ src/
     error.rs       error type
     font.rs        built-in hex font
     tests.rs       unit tests
+    rom_tests.rs   headless ROM snapshot tests
+tests/
+  snapshots/
+    ibm_logo.txt
+    corax_plus.txt
+    flags.txt
 ```
 
 The core in `chip8/` has no window or audio code. A frontend reads `screen`,
