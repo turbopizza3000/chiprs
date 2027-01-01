@@ -1,5 +1,6 @@
 //! Runs the Timendus test ROMs without a window and compares the final screen
 //! with a checked-in snapshot. Regenerate snapshots with `UPDATE_SNAPSHOTS=1`.
+#![allow(dead_code)]
 
 use super::*;
 use std::path::PathBuf;
