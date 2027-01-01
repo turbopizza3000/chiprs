@@ -73,3 +73,25 @@ fn check_snapshot(name: &str, actual: &str) {
         path.display()
     );
 }
+
+fn no_wait() -> Quirks {
+    Quirks {
+        display_wait: false,
+        ..Quirks::vip()
+    }
+}
+
+#[test]
+fn ibm_logo() {
+    check_snapshot("ibm_logo", &run_rom("ibm_logo.ch8", Quirks::vip(), &[]));
+}
+
+#[test]
+fn corax_plus() {
+    check_snapshot("corax_plus", &run_rom("corax+.ch8", no_wait(), &[]));
+}
+
+#[test]
+fn flags() {
+    check_snapshot("flags", &run_rom("flags.ch8", no_wait(), &[]));
+}
