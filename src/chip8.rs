@@ -248,5 +248,6 @@ impl Chip8 {
     }
 }
 
+mod rom_tests;
 #[cfg(test)]
 mod tests;
